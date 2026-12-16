@@ -13,7 +13,7 @@
 
 ### 多线项目示例
 
-借鉴 PWE，按需选用 `00_Main`（里程碑）、`01_Research`、`02_Engineering`、`03_Applications`、`04_Shared`（共享资产）和 `99_Legacy`（历史原件与恢复包）。例如 `01_Research/R088/` 对应 R88，按需设 inputs、results、validation、replay、packages。保留冻结抽样、随机种子、首次失败与必要计时，复算结果另存。
+按需选用 `00_Main`（里程碑）、`01_Research`、`02_Engineering`、`03_Applications`、`04_Shared`（共享资产）和 `99_Legacy`（历史原件与恢复包）。例如 `01_Research/R088/` 对应 R88，按需设 inputs、results、validation、replay、packages。保留冻结抽样、随机种子、首次失败与必要计时，复算结果另存。
 
 自动研发时，下一轮只依赖模型和三个反例，就先固定这些输入，确认接手方可读取。其余历史数据可在授权范围内后台归档，保留源副本直至恢复验证完成。调度服务跟踪归档状态，计算环境与存储之间可直接传输。仅限项目内部时停用外部上传。
 
