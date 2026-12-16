@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -23,8 +24,11 @@ def verify(manifest, directory):
             raise ValueError(f"Missing or invalid file: {name}")
         if type(item["bytes"]) is not int or path.stat().st_size != item["bytes"]:
             raise ValueError(f"Size mismatch: {name}")
+        digest = item["sha256"]
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            raise ValueError(f"Invalid SHA-256: {name}")
         with path.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != item["sha256"]:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest.lower():
                 raise ValueError(f"SHA-256 mismatch: {name}")
         print("OK", name)
 
