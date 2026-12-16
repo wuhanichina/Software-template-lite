@@ -1,0 +1,13 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local.log
+
+# Operating system and tool caches
+.DS_Store
+Thumbs.db
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
