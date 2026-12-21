@@ -31,7 +31,7 @@ Version: 2026.12.21
 
 ### 版本更新记录
 
-- 2026.12.21 增加中英文简介、GitHub 模板创建入口和 MIT 许可。云端研发与真机测试可按需使用 Skill，支持单角色换窗、交接恢复和同仓续轮。
+- 2026.12.21 增加中英文简介、GitHub 模板创建入口、MIT 许可和科研论文模板链接。云端研发与真机测试可按需使用 Skill，支持单角色换窗、交接恢复和同仓续轮。
 - 2026.12.20 已接入并获准启动的自动研发项目优先通过 Webhook 即时唤醒，每小时检查一次作为后备。精简接入和验证指南，已有项目的运行配置保持不变。
 - 2026.12.17 将[奥卡姆剃刀原则](VISION.md)纳入设计、实现与验收。在[产品路线](docs/roadmap.md)补充成熟方法仍有反例时的跨学科检索、迁移与否证方法。保留三个固定角色。产品体验官按需在新对话中独立体验，设计建议由负责人和 00 讨论决定。补充真机执行器的使用条件与结果交接。
 - 2026.12.16 首次入库。明确独立验收与项目同步方式，补充多角色自动研发、服务器调度和按轮恢复，归档校验兼容大小写散列。分离母版讨论档案与项目副本，通用化调度和归档示例。
@@ -76,3 +76,11 @@ Version: 2026.12.21
 - 研究和工程并行时，可用 [R/E 轮次编号](docs/roadmap.md)分别管理任务书、开发分支和验收目录。
 - 自行搭建调度服务时，参考 [Webhook 交接演练](docs/webhook.md)。
 - 历史结果、回放或安装包占用空间时，按[冷数据归档](docs/archive.md)存入 Google Drive、其他云盘或内部存储。先验证能恢复，再决定本地保留范围。
+
+## 相关模板 · Related template
+
+[project-template-lite](https://github.com/wuhanichina/project-template-lite)
+
+用 MATLAB 做电力系统研究时，可以把论文中的图表与生成它们的脚本和数据对应起来。
+
+Writing a power systems paper? Trace each figure and table back to the MATLAB scripts and data behind it.
