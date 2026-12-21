@@ -10,47 +10,43 @@ Version: 2026.12.21
 
 **You decide what to build and why.** Use separate conversations to design a feature, implement it, and find out whether it works for the people who need it.
 
-Start with Markdown, Git, and your preferred AI coding tool. You can run the entire workflow by hand. Add automation only when it solves a problem you’ve run into.
+You’ll start with Markdown files and empty `src/` and `tests/` directories. Choose your own language, framework, and build tools. There’s no app to run yet.
 
-## Try it with one small change
+## Start a project
 
-1. [Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate) and clone it. For an existing project, copy only the files you need and merge any overlapping instructions. Keep your Git history and build tools.
-2. Open the project in your coding tool. Describe one user, one task, and what a good outcome looks like in [VISION.md](VISION.md).
-3. Write down what should change **and what must stay the same** in [docs/acceptance.md](docs/acceptance.md). For example, suppose you’re adding a way to rename a document.
+[Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. For an existing project, bring over just the files you need and merge any overlapping instructions.
 
-| Try this | Check this |
+The project notes are in Chinese. You can write your own in English. If you use an AI assistant, open a design chat and try this prompt:
+
+> Help me design a word counter for writers. Read AGENTS.md and work with me in English. Ask what should count as a word. Once we agree, update VISION.md, docs/acceptance.md, and STATUS.md in English. Wait for my go-ahead before writing code.
+
+### What to put in each file
+
+You can also edit these files yourself. Replace the sample text with your own decisions.
+
+| File | Example for a word counter |
 | --- | --- |
-| Change the title, save, and reopen the document. | The new title appears. |
-| Compare the body with the original. | Paragraph order and formatting are unchanged. |
-| Change the title again, then cancel. | The last saved title remains. |
+| [VISION.md](VISION.md) | A writer pastes a paragraph and sees the word count as they edit. The original text stays intact. |
+| [docs/acceptance.md](docs/acceptance.md) | Count groups of characters separated by whitespace. “Hello world” counts as two words, even with extra spaces. Clearing the text resets the count to zero. |
+| [STATUS.md](STATUS.md) | The counting rule is agreed. Next, build a text box with a live count. File import can wait. |
 
-## Work in three roles
+**You’re ready to build** when someone opening the repository can tell who the feature is for, how to check it, and what to do next. Commit those decisions so every chat starts from the same version.
 
-Start with design. Open separate chats for implementation and review when you're ready. One person can manage all three.
+## One project, three conversations
 
-| Role | A prompt you can use |
-| --- | --- |
-| **00 · Design** | Help me decide how renaming should work. Write down the trade-offs and acceptance criteria. Wait for my go-ahead before assigning work. |
-| **01 · Implementation** | Implement the agreed change and run the relevant tests. Give me the commit, sample document, and steps to reproduce. Keep your assessment separate. |
-| **02 · Independent review** | Try the change on a clean checkout. Record what happened and look for a counterexample before reading the developer’s assessment. |
+You can use the same assistant for all three roles. Keep the design chat as **00** and open a fresh chat for each of the other two. Give each chat the agreed files.
 
-Give the reviewer the agreed design and original inputs. Keep the developer’s conclusions out of the checkout and handoff until the reviewer has recorded an initial judgment. Send defects back to 01. Bring questions about the intended behavior to 00.
+- **00 · Design** — Decide what the first version should do and which trade-offs need your input.
+- **01 · Implementation** — Build the counter and test it. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
+- **02 · Independent review** — Try the candidate in a clean checkout. Paste text with tabs and line breaks. Record what happened before reading the developer’s assessment.
 
-To test discoverability, open a fresh chat with just the product, a user profile, and a task. Ask the tester to rename the document without giving away the steps. A feature can pass every check above and still be hard to find.
+Send defects back to 01. If the expected behavior is unclear, return to 00. After the first working build, replace this introduction with your setup, run, and test commands. Record the template version and commit for future updates.
 
-## Pick up where you left off
+For a usability check, give a first-time tester the app and a task without telling them which controls to use. Keep their feedback separate from the test results.
 
-- Keep the current version, open questions, and next step in [STATUS.md](STATUS.md).
-- Use [docs/](docs/index.md) for design notes, decisions, and test cases. Put code in `src/` and tests in `tests/`, or follow your stack’s conventions.
-- Replace the template introduction with your project’s setup, run, and test commands. Record the template commit so you can compare changes later.
+## Optional automation
 
-Most supporting documents are in Chinese. To work in English, start a project chat with:
-
-> Read AGENTS.md and the project notes relevant to your role. Work with me in English. Summarize the current goal and the next decision.
-
-## Optional tools
-
-If configured, `$ai-research-dispatcher` coordinates cloud development and review for private GitHub projects. Use `$ard-device` separately to test an approved build on authorized devices. Neither tool is required or bundled with this template.
+Manual handoffs work without extra services. If your team already has the tools configured, `$ai-research-dispatcher` can coordinate cloud work on private GitHub projects, and `$ard-device` can run approved builds on authorized devices. Neither tool ships with this template.
 
 ## Related template
 
