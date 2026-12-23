@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.21
+Version: 2026.12.23
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -23,6 +23,7 @@ Version: 2026.12.21
 1. **选择起点**。推荐点击 [Use this template](https://github.com/wuhanichina/Software-template-lite/generate) 创建仓库，再克隆到本地。
    - **本地复制**：保留隐藏配置文件，排除 `.git/`，独立初始化 Git。
    - **已有项目**：对照模板版本按需同步，保留原仓库和项目约定。
+   - **已有本地 Git 历史**：按[推送与核验指南](github-import/README.md)保留原提交和标签。首次导入请创建空仓，跳过 GitHub 模板初始化。
 2. 在 Codex、Antigravity 或其他 AI 编程工具中打开项目，确认已读取 [AGENTS.md](AGENTS.md)，先建 **00 概念设计**，用一句话描述产品和用户，逐步形成[产品愿景](VISION.md)与[概念设计](docs/concept.md)。
 3. 确定第一项可演示的功能，约定一个应改变的行为和一个应保持的行为。按需建立 **01 执行** 和 **02 验收**。首条消息见[角色与交接指南](docs/codex-dialogues.md)。
 4. 副本换用项目名称和简介，按下文登记模板版本。首次运行成功后填写已验证的命令。源码、测试默认放在 `src/`、`tests/`，可随技术栈调整。
@@ -33,6 +34,7 @@ Version: 2026.12.21
 
 ### 版本更新记录
 
+- 2026.12.23 新增 [GitHub 推送与核验指南](github-import/README.md)和离线准备脚本。区分常规推送、连接器提交及私有空仓的一次性历史导入，补充标签核验与失败恢复。
 - 2026.12.21 新增英文快速入门和语言切换，明确双语同步规则，补充从零开始的示例和初始化检查。补充 GitHub 模板创建入口、MIT 许可和科研论文模板链接。云端研发支持换窗、交接恢复、同仓续轮、多线联合验收、共享额度和分阶段自动送测。
 - 2026.12.20 已接入并获准启动的自动研发项目优先通过 Webhook 即时唤醒，每小时检查一次作为后备。精简接入和验证指南，已有项目的运行配置保持不变。
 - 2026.12.17 将[奥卡姆剃刀原则](VISION.md)纳入设计、实现与验收。在[产品路线](docs/roadmap.md)补充成熟方法仍有反例时的跨学科检索、迁移与否证方法。保留三个固定角色。产品体验官按需在新对话中独立体验，设计建议由负责人和 00 讨论决定。补充真机执行器的使用条件与结果交接。

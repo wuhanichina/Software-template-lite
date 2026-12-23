@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.21
+Version: 2026.12.23
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -19,6 +19,8 @@ You’ll start with Markdown files and empty `src/` and `tests/` directories. Ch
 The project notes are in Chinese. You can write your own in English. If you use an AI assistant, open a design chat and try this prompt:
 
 > Help me design a word counter for writers. Read AGENTS.md and work with me in English. Ask what should count as a word. Once we agree, update VISION.md, docs/acceptance.md, and STATUS.md in English. Wait for my go-ahead before writing code.
+
+**Already have local commits?** Create an empty repository to preserve your history and tags. Use a normal Git push first. If only the GitHub connector can write to a new private repository, see the [import guide (Chinese)](github-import/README.md). Run `python github-import/prepare.py OWNER/REPO ../git-import-output v0.1.0 v0.2.0` with your own tag names to prepare files locally. This command does not upload anything. Verify the remote branch and tag object IDs after import.
 
 ### What to put in each file
 
