@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 *.local.log
+/.local/peers/
+/CLAUDE.local.md
 
 # Operating system and tool caches
 .DS_Store

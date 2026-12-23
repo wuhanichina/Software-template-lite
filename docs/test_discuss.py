@@ -1,0 +1,101 @@
+"""Local routing and failure checks. Never starts any model."""
+import os
+from pathlib import Path
+import tempfile
+import subprocess
+import unittest
+from unittest.mock import patch
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import discuss as d
+
+
+class Discussion(unittest.TestCase):
+    def test_senders_and_invitations(self):
+        for role, default in (("codex","claude"), ("claude","codex"), ("antigravity","codex")):
+            self.assertEqual(d.targets(role,"你们讨论一下"), (default,))
+            others = set(d.PEERS) - {role}
+            self.assertEqual(set(d.targets(role,"三方讨论")),others)
+            for peer in others:
+                self.assertEqual(d.targets(role, "请 " + peer + " 复核"), (peer,))
+            for msg in ("你们讨论一下是什么意思","请不要三方讨论","如果问问 Claude","Codex 的用量",
+                        "Gemini 4","查看旧意见","普通问题","不必找 Antigravity","“你们讨论一下”"):
+                self.assertEqual(d.targets(role,msg), ())
+        self.assertEqual(d.targets("codex", "让 Gemini 4 也来看看"), ("antigravity",))
+        self.assertEqual(d.targets("claude", "请 Antigravity 参与讨论"), ("antigravity",))
+        with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+            with self.assertRaises(ValueError):
+                d.confirm("codex","三方讨论","loop")
+        with self.assertRaises(ValueError):
+            d.confirm("claude","三方讨论", "C:/private/example.md")
+
+    def test_two_worktrees_and_mock_provider(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            main, other = Path(tmp)/'工作区', Path(tmp)/'second'
+            def git(*args):
+                return sp(['git','-c','user.name=Example','-c','user.email=example@example.invalid',
+                           '-c','commit.gpgsign=false',*args], cwd=main)
+            def sp(argv, cwd):
+                return subprocess.run(argv, cwd=cwd, encoding='utf8', capture_output=True, check=True,
+                                      env={k:v for k,v in os.environ.items() if k!='STUDIO_DISCUSSION_ACTIVE'}).stdout
+            main.mkdir()
+            git('init','-q','-b','main')
+            (main/'.gitignore').write_text('/.local/peers/\n',encoding='utf8')
+            git('add','.gitignore')
+            git('commit','-qm','sample')
+            git('worktree','add','-q','-b','review',str(other))
+            box=main/'.local/peers'
+            box.mkdir(parents=True)
+            (box/'provider.py').write_text(
+                "import json,sys,os\n"
+                "assert os.environ['STUDIO_DISCUSSION_ACTIVE']=='1'\n"
+                "assert sys.stdin.buffer.read()\n"
+                "print(json.dumps(dict(peer=sys.argv[1], answer='offline-'+sys.argv[1])))\n",encoding='utf8')
+            cmd=[sys.executable,'-B',str(Path(d.__file__).resolve())]
+            for sender in d.PEERS:
+                for receiver in d.PEERS:
+                    if sender==receiver:
+                        continue
+                    argv=[*cmd,sender,'--trigger','请'+receiver+'复核','用例']
+                    self.assertNotIn('offline-',sp(argv,other))
+                    out=sp([*argv,'--send'],other)
+                    self.assertIn('offline-'+receiver,out)
+                    self.assertEqual(out,sp([*cmd,sender,'--show',out.splitlines()[0]],main))
+            self.assertEqual(git('status','--porcelain'),'')
+
+    def test_two_independent_answers_and_no_replay(self):
+        calls=[]
+        def model(path, name, prompt):
+            calls.append((name,prompt))
+            return {"answer":"test " + name, "model":"offline"}
+        with tempfile.TemporaryDirectory() as wd:
+            box=Path(wd).resolve()
+            args=(box,"claude",d.targets("claude","三方讨论"),"问题","abc","identical input")
+            body,ok=d.exchange(*args,run=model)
+            self.assertTrue(ok)
+            self.assertEqual(calls,[('codex','identical input'),('antigravity','identical input')])
+            self.assertIn('test codex',body)
+            self.assertIn('test antigravity',body)
+            self.assertEqual((body,ok),d.exchange(*args,run=model))
+            self.assertEqual(2,len(calls))
+            with self.assertRaises(ValueError):
+                d.read(box,"../other")
+
+    def test_partial_reply(self):
+        called=[]
+        def model(path,name,prompt):
+            called.append(name)
+            if name=="claude":
+                raise RuntimeError("simulate unavailable")
+            return {"answer":"ok"}
+        with tempfile.TemporaryDirectory() as wd:
+            args=(Path(wd).resolve(),"codex",d.targets("codex","三方讨论"),"题目","s","p")
+            r=d.exchange(*args,run=model)
+            self.assertFalse(r[1])
+            self.assertIn('antigravity\nok',r[0])
+            self.assertEqual(r,d.exchange(*args,run=model))
+            self.assertEqual(called,["claude","antigravity"])
+
+
+if __name__ == "__main__":
+    unittest.main()
