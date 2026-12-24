@@ -1,10 +1,27 @@
 """Run with python -B -m unittest discover -s docs -p test_check_space.py."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from check_space import verdict
 
 
 class SpaceTests(unittest.TestCase):
+    def test_chinese_path_on_legacy_pipe(self):
+        with tempfile.TemporaryDirectory(prefix="工作区") as tmp:
+            tool = Path(__file__).with_name("check_space.py")
+            run = subprocess.run(
+                [sys.executable, "-B", str(tool), tmp, "--peak-mib", "0", "--reserve-mib", "1"],
+                env=dict(os.environ, PYTHONIOENCODING="cp1252"),
+                capture_output=True,
+            )
+            self.assertIn(run.returncode, (0, 2), run.stderr)
+            self.assertEqual(json.loads(run.stdout.decode("ascii"))["path"], str(Path(tmp).resolve()))
+
     def test_capacity_boundaries(self):
         for free, expected in [(9, "preserve-now"), (10, "checkpoint-first"),
                                (14, "checkpoint-first"), (15, "ready")]:

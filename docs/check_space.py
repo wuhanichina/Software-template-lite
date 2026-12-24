@@ -47,7 +47,7 @@ def main():
     result = verdict(free, a.peak_mib*MIB, a.reserve_mib*MIB, available, a.files)
     print(json.dumps(dict(path=str(p), free_bytes=free, free_inodes=available,
                           peak_mib=a.peak_mib, reserve_mib=a.reserve_mib,
-                          files=a.files, result=result), ensure_ascii=False))
+                          files=a.files, result=result)))
     return 0 if result == "ready" else 2
 
 
