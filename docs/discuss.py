@@ -71,10 +71,10 @@ def confirm(sender, trigger, question, *, role=None, invite=None):
         peers = targets(sender, trigger)
     if not peers:
         raise ValueError("No explicit invitation or nested request. Nothing sent.")
-    if not 1 <= len(question) <= 3200 or re.search(
+    if not question.strip() or re.search(
         r"(?i)\x00|(?:password|api[_-]?key|access_token)\s*[:=]|-----BEGIN |sk-[\w-]{10,}|bearer\s|ghp_|github_pat_", question
     ):
-        raise ValueError("Use 1–3200 characters and omit credentials.")
+        raise ValueError("Provide a nonempty question without credentials.")
     return peers
 
 
@@ -88,7 +88,7 @@ def call(client, peer, prompt):
     if p.returncode:
         raise RuntimeError("provider unavailable")
     data = json.loads(p.stdout)
-    if data.get("peer") != peer or not isinstance(data.get("answer"), str) or not 0 < len(data["answer"].strip()) <= 12000:
+    if data.get("peer") != peer or not isinstance(data.get("answer"), str) or not data["answer"].strip():
         raise ValueError("invalid response")
     return data
 

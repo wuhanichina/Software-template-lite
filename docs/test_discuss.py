@@ -48,6 +48,14 @@ class Discussion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.confirm("codex", "", "x", role="00", invite="claude")
 
+    def test_empty_content(self):
+        with self.assertRaises(ValueError):
+            d.confirm("codex", "问问Claude", "  ")
+        with patch.object(d.subprocess, "run", return_value=subprocess.CompletedProcess(
+                [], 0, stdout='{"peer":"claude","answer":"  "}')):
+            with self.assertRaises(ValueError):
+                d.call(Path("provider.py"), "claude", "test")
+
     def test_round_and_peer_limits(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
@@ -62,8 +70,8 @@ class Discussion(unittest.TestCase):
             def git(*args):
                 return sp(['git','-c','user.name=Example','-c','user.email=example@example.invalid',
                            '-c','commit.gpgsign=false',*args], cwd=main)
-            def sp(argv, cwd):
-                return subprocess.run(argv, cwd=cwd, encoding='utf8', capture_output=True, check=True,
+            def sp(argv, cwd, data=None):
+                return subprocess.run(argv, cwd=cwd, input=data, encoding='utf8', capture_output=True, check=True,
                                       env={k:v for k,v in os.environ.items() if k!='STUDIO_DISCUSSION_ACTIVE'}).stdout
             main.mkdir()
             git('init','-q','-b','main')
@@ -76,7 +84,11 @@ class Discussion(unittest.TestCase):
             (box/'provider.py').write_text(
                 "import json,sys,os\n"
                 "assert os.environ['STUDIO_DISCUSSION_ACTIVE']=='1'\n"
-                "assert sys.stdin.buffer.read()\n"
+                "prompt=sys.stdin.buffer.read().decode('utf8').replace('\\r\\n','\\n')\n"
+                "assert prompt\n"
+                "if prompt.endswith('END'):\n"
+                "    print(json.dumps(dict(peer=sys.argv[1], answer='回复:'+prompt.split('BEGIN',1)[1])))\n"
+                "    sys.exit()\n"
                 "print(json.dumps(dict(peer=sys.argv[1], answer='offline-'+sys.argv[1])))\n",encoding='utf8')
             cmd=[sys.executable,'-B',str(Path(d.__file__).resolve())]
             for sender in d.PEERS:
@@ -89,6 +101,11 @@ class Discussion(unittest.TestCase):
                     self.assertIn('offline-'+receiver,out)
                     self.assertEqual(out,sp([*cmd,sender,'--show',out.splitlines()[0]],main))
             host = [*cmd, "codex", "--role", "00"]
+            text = "中文代码 print(42) 🧪\n"*5000 + "END"
+            long_cmd = [*host, "--invite", "claude", "--topic", "长文", "--send"]
+            result = sp(long_cmd, other, "BEGIN"+text)
+            self.assertTrue(result.rstrip().endswith("回复:"+text))
+            self.assertEqual(result, sp([*host,"--show",result.splitlines()[0]],main))
             auto = [*host, "--invite", "claude,antigravity", "--topic", "暂停恢复", "--send"]
             def rejected(*args):
                 with self.assertRaises(subprocess.CalledProcessError):

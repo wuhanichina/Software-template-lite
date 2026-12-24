@@ -33,14 +33,17 @@
 
 ## 项目里的操作
 
-使用 Python 3.10+ 和共享 main 的普通 Git 仓库。从项目根目录运行，发起方填自身客户端。可直接选取相关需求、文档、代码和样例原文，无需强制脱敏。账号凭据、密钥留在本机。使用参数数组或 UTF-8 标准输入传递问题，最长 3200 字符。只使用现有订阅，新增付费由负责人决定。
+使用 Python 3.10+ 和共享 main 的普通 Git 仓库。从项目根目录运行，发起方填自身客户端。可直接选取相关需求、文档、代码和样例原文，无需强制脱敏。账号凭据、密钥留在本机。模板和本机适配器不限制提问和回复的字符数。短问题可用参数数组传递，长文使用 UTF-8 标准输入，避免命令行截断。实际容量取决于客户端和模型。只使用现有订阅，新增付费由负责人决定。
 
 自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，换窗口、工作树或主持客户端后仍沿用原轮次，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
 
 换窗后先用 `--status` 查看配置和暂停状态。configured 表示适配器已就位，账号和额度仍由本机适配器核对。
 
+以下为 Bash 示例。PowerShell 7 可用 `Get-Content -Raw -Encoding utf8 question.txt | python -B docs/discuss.py codex --role 00 --invite claude --topic design-v1`。
+
 ~~~sh
 python -B docs/discuss.py codex --status
+python -B docs/discuss.py codex --role 00 --invite claude --topic design-v1 < question.txt
 python -B docs/discuss.py codex --role 00 --invite claude,antigravity --topic pause-v1 "任务暂停后重启，哪些操作可能重复？"
 python -B docs/discuss.py codex --role 00 --invite claude --topic pause-v1 --follow-up "已写入结果但尚未标记完成时，恢复后怎么判断？"
 python -B docs/discuss.py codex --role 00 --pause
@@ -66,6 +69,6 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 With an approved adapter and at least one available peer, local role 00 may consult peers by default. Explore new user needs or test a design against counterexamples. Skip routine or easily reversible decisions. Invite one peer for a focused question or two for a major design choice. Give both the same initial question. Ask one follow-up only if the disagreement could change the decision. Verify facts and leave product trade-offs to the owner.
 
-Use Python 3.10+ and a shared Git main branch. Place the approved adapter at `.local/peers/provider.py` in the primary worktree. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed.
+Use Python 3.10+ and a shared Git main branch. Place the approved adapter at `.local/peers/provider.py` in the primary worktree. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 
 Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.
