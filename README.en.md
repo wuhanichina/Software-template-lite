@@ -55,6 +55,8 @@ You can run the entire workflow by hand. If your team already uses these tools, 
 - `$ai-research-dispatcher` coordinates work in private GitHub repositories. Research and engineering teams can work in parallel and review the same build. Projects can share a pool of workers, with priorities and limits set per project. While a milestone is running, you can keep committing notes and decisions to the default branch. Leave the goal, acceptance criteria, and fixed inputs unchanged until it ends. Older dispatcher versions lock the project on any default-branch commit, so check your version first.
 - `$ard-device` runs approved builds on authorized devices. Request a one-off test or have the dispatcher send builds automatically at selected stages, such as the final release check.
 
+Before a large run, check each output volume with `python -B docs/check_space.py . --peak-mib 2048 --reserve-mib 512 --files 300`. Replace the examples with your combined peak growth across concurrent jobs, extra space for recovery, and expected new file and directory count. The [read-only check](docs/check_space.py) returns 0 when capacity is sufficient and 2 for insufficient capacity or invalid arguments. If inode counts are unavailable, check file quotas separately. Save and verify a checkpoint after each batch. On interruption, confirm the previous worker has exited before resuming. At completion, [check live resource usage](docs/cloud.md#中断恢复和资源释放) separately from the milestone history.
+
 ## Related template
 
 [project-template-lite](https://github.com/wuhanichina/project-template-lite/blob/main/README.en.md) helps you trace figures and findings in a power systems paper back to MATLAB code and data.
