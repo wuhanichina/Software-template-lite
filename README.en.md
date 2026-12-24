@@ -52,7 +52,7 @@ For a usability check, give a first-time tester the app and a task without telli
 
 You can run the entire workflow by hand. If your team already uses these tools, you can automate individual steps. Neither tool ships with this template.
 
-- `$ai-research-dispatcher` coordinates work in private GitHub repositories. Research and engineering teams can work in parallel and review the same build. Projects can share a pool of workers, with priorities and limits set per project.
+- `$ai-research-dispatcher` coordinates work in private GitHub repositories. Research and engineering teams can work in parallel and review the same build. Projects can share a pool of workers, with priorities and limits set per project. While a milestone is running, you can keep committing notes and decisions to the default branch. Leave the goal, acceptance criteria, and fixed inputs unchanged until it ends. Older dispatcher versions lock the project on any default-branch commit, so check your version first.
 - `$ard-device` runs approved builds on authorized devices. Request a one-off test or have the dispatcher send builds automatically at selected stages, such as the final release check.
 
 ## Related template
