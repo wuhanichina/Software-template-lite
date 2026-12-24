@@ -35,7 +35,7 @@
 
 使用 Python 3.10+ 和共享 main 的普通 Git 仓库。从项目根目录运行，发起方填自身客户端。可直接选取相关需求、文档、代码和样例原文，无需强制脱敏。账号凭据、密钥留在本机。使用参数数组或 UTF-8 标准输入传递问题，最长 3200 字符。只使用现有订阅，新增付费由负责人决定。
 
-自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，跨窗口延续，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
+自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，换窗口、工作树或主持客户端后仍沿用原轮次，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
 
 换窗后先用 `--status` 查看配置和暂停状态。configured 表示适配器已就位，账号和额度仍由本机适配器核对。
 
@@ -58,7 +58,7 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 - 入口调用本机 `python -I -B .local/peers/provider.py 受邀方`，向标准输入写入 UTF-8 纯文本。单次成功以退出码 0 返回一个 JSON 对象，例如 `{"peer":"claude","model":"实际模型名","answer":"独立意见"}`。客户端或额度不可用时非零退出，不混用其他客户端。
 - 通过各家官方客户端和本机已授权账号取得一次纯文本回答。核对实际登录方式、模型、订阅余额和额外计费开关。不要复制登录文件、密钥或账户标识。默认禁用外部工具、读写、联网检索和继续委派。当前轮无法确认许可或用量时，停止并报告。
-- 发起端需在本机有读项目、运行该命令的权限。回信过程设置 `STUDIO_DISCUSSION_ACTIVE=1`，禁止再次发问。主持窗口负责判断角色、当次指令和材料范围。脚本按声明的角色、发起方和议题限制自主轮次，不能识别对话身份。
+- 发起端需在本机有读项目、运行该命令的权限。回信过程设置 `STUDIO_DISCUSSION_ACTIVE=1`，禁止再次发问。主持窗口负责判断角色、当次指令和材料范围。脚本按声明的角色和共享议题限制自主轮次，不能识别对话身份。
 - 用 `python -B docs/test_discuss.py` 在隔离的临时仓库离线测试。它用模拟适配器检查六条单向路径、共享工作树、三方独立输入、部分失败、重复请求和否定句。另在用户允许的额度内用短题逐个验证真实客户端。模拟、真实应答、桌面端自然语言触发分开记录。
 
 <a id="english"></a>
@@ -68,4 +68,4 @@ With an approved adapter and at least one available peer, local role 00 may cons
 
 Use Python 3.10+ and a shared Git main branch. Place the approved adapter at `.local/peers/provider.py` in the primary worktree. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed.
 
-Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` for both rounds. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.
+Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.

@@ -34,7 +34,7 @@ def targets(sender, trigger):
     ask = r"(?:问问|问下|问一下|咨询|请教|听听|听一下|找一下|邀请|征求|叫上|问)"
     if re.fullmatch(head + ask + other + r"(?:的意见|的看法)?" + end, q):
         return (other,)
-    action = r"(?:看法|意见|观点|建议|参与|讨论|复核|评审|评议|评估|评价|判断|分析|看看|看|审阅|把关|怎么说|怎么看|提意见|给建议|谈谈|聊聊|回答|反馈)"
+    action = r"(?:看法|意见|观点|建议|参与|讨论|复核|审查|评审|评议|评估|评价|判断|分析|看看|看|审阅|把关|怎么说|怎么看|提意见|给建议|谈谈|聊聊|回答|反馈)"
     prefix = r"(?:和|跟|与|找|看|看看|请|交给|听听|问问|邀请|让)?"
     if re.fullmatch(head + prefix + other + r"(?:来|也|先|再|一起|独立|帮忙|参与|的|给个|给出|做一次|提个|说说)*" + action + end, q):
         return (other,)
@@ -63,7 +63,7 @@ def confirm(sender, trigger, question, *, role=None, invite=None):
         raise ValueError("Independent or nested session. Nothing sent.")
     if invite is not None:
         chosen = invite.split(",")
-        if (role != "00" or trigger or sender not in PEERS or
+        if (len(chosen) > 2 or role != "00" or trigger or sender not in PEERS or
                 len(set(chosen)) != len(chosen) or not set(chosen) <= set(PEERS) - {sender}):
             raise ValueError("Only local 00 can select independent peers.")
         peers = tuple(x for x in PEERS if x in chosen)
@@ -100,9 +100,11 @@ def publish(path, text):
     os.replace(pending, path)
 
 
-def reserve(box, sender, topic, number, uid):
+def reserve(box, topic, number, uid):
     """One request per round across worktrees, including interrupted attempts."""
-    key = hashlib.sha256(json.dumps([sender, topic]).encode()).hexdigest()
+    if number not in (1, 2):
+        raise ValueError("Only two discussion rounds are allowed.")
+    key = hashlib.sha256(json.dumps(topic).encode()).hexdigest()
     folder = box / "topics" / key
     if not folder.resolve().is_relative_to(box.resolve()):
         raise ValueError("Invalid topic path.")
@@ -127,7 +129,7 @@ def exchange(box, sender, peers, question, baseline, prompt, run=call, *, topic=
     if topic:
         if (box / "paused").exists():
             raise ValueError("Autonomous discussion paused.")
-        reserve(box, sender, topic, number, uid)
+        reserve(box, topic, number, uid)
     thread = box / "rounds" / uid
     if not thread.resolve().is_relative_to(box.resolve()):
         raise ValueError("invalid local destination")
@@ -143,7 +145,7 @@ def exchange(box, sender, peers, question, baseline, prompt, run=call, *, topic=
             if topic and (box / "paused").exists():
                 raise RuntimeError("paused")
             data = run(box / "provider.py", peer, prompt)
-            body = data["answer"].strip()
+            body = data["answer"].strip().replace("\r\n", "\n").replace("\r", "\n")
             record.update(status="ok", model=data.get("model"), sha256=hashlib.sha256(body.encode()).hexdigest())
             publish(thread / (peer + ".md"), body)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
@@ -243,6 +245,7 @@ def main():
 
 
 if __name__ == "__main__":
+    sys.stdin.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     try:

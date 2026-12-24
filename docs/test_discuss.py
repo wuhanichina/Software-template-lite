@@ -21,6 +21,7 @@ class Discussion(unittest.TestCase):
             for msg in ("你们讨论一下是什么意思","请不要三方讨论","如果问问 Claude","Codex 的用量",
                         "Gemini 4","查看旧意见","普通问题","不必找 Antigravity","“你们讨论一下”"):
                 self.assertEqual(d.targets(role,msg), ())
+        self.assertEqual(d.targets("codex", "找claude审查一下"), ("claude",))
         self.assertEqual(d.targets("codex", "让 Gemini 4 也来看看"), ("antigravity",))
         self.assertEqual(d.targets("claude", "请 Antigravity 参与讨论"), ("antigravity",))
         with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
@@ -46,6 +47,14 @@ class Discussion(unittest.TestCase):
         with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
             with self.assertRaises(ValueError):
                 d.confirm("codex", "", "x", role="00", invite="claude")
+
+    def test_round_and_peer_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                d.reserve(Path(tmp), "design", 3, "a"*24)
+        with patch.object(d, "PEERS", (*d.PEERS, "other")):
+            with self.assertRaises(ValueError):
+                d.confirm("codex", "", "design", role="00", invite="claude,antigravity,other")
 
     def test_two_worktrees_and_mock_provider(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -96,7 +105,11 @@ class Discussion(unittest.TestCase):
             self.assertEqual(first,sp([*auto,"首问"],other))
             rejected("替换首问")
             rejected("--follow-up","首问")
-            self.assertIn("offline-claude",sp([*auto,"--follow-up","反例"],other))
+            takeover=[*cmd,"claude","--role","00","--invite","codex","--topic","暂停恢复","--send"]
+            with self.assertRaises(subprocess.CalledProcessError) as duplicate:
+                sp([*takeover,"首问"],other)
+            self.assertIn("Round already used",duplicate.exception.stderr)
+            self.assertIn("offline-codex",sp([*takeover,"--follow-up","反例"],other))
             rejected("--follow-up","第三轮")
             (box/"provider.py").unlink()
             self.assertEqual(sp([*host,"--status"],main).strip(),"unconfigured")
@@ -108,7 +121,7 @@ class Discussion(unittest.TestCase):
         calls=[]
         def model(path, name, prompt):
             calls.append((name,prompt))
-            return {"answer":"test " + name, "model":"offline"}
+            return {"answer":"test " + name + "\r\nnext", "model":"offline"}
         with tempfile.TemporaryDirectory() as wd:
             box=Path(wd).resolve()
             args=(box,"claude",d.targets("claude","三方讨论"),"问题","abc","identical input")
