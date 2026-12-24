@@ -27,7 +27,25 @@ class Discussion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.confirm("codex","三方讨论","loop")
         with self.assertRaises(ValueError):
-            d.confirm("claude","三方讨论", "C:/private/example.md")
+            d.confirm("claude","三方讨论", "api_key=example")
+
+    def test_role_and_selection(self):
+        for sender in d.PEERS:
+            choices = [peer for peer in d.PEERS if peer != sender]
+            for invite in (choices[0], ",".join(choices)):
+                self.assertEqual(d.confirm(sender, "", "C:/project https://example.org",
+                                           role="00", invite=invite), tuple(invite.split(",")))
+                for role in (None, "01", "02", "experience"):
+                    with self.assertRaises(ValueError):
+                        d.confirm(sender, "", "design", role=role, invite=invite)
+        for invite in ("codex", "claude,claude", "unknown", ""):
+            with self.assertRaises(ValueError):
+                d.confirm("codex", "", "x", role="00", invite=invite)
+        with self.assertRaises(ValueError):
+            d.confirm("codex", "三方讨论", "x", role="02")
+        with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+            with self.assertRaises(ValueError):
+                d.confirm("codex", "", "x", role="00", invite="claude")
 
     def test_two_worktrees_and_mock_provider(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -61,6 +79,29 @@ class Discussion(unittest.TestCase):
                     out=sp([*argv,'--send'],other)
                     self.assertIn('offline-'+receiver,out)
                     self.assertEqual(out,sp([*cmd,sender,'--show',out.splitlines()[0]],main))
+            host = [*cmd, "codex", "--role", "00"]
+            auto = [*host, "--invite", "claude,antigravity", "--topic", "暂停恢复", "--send"]
+            def rejected(*args):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    sp([*auto,*args],other)
+            rejected("--follow-up","提前追问")
+            sp([*host,"--pause"],main)
+            self.assertEqual(sp([*host,"--status"],other).strip(),"paused")
+            rejected("首问")
+            self.assertIn("offline-claude",sp([*host,"--trigger","问问Claude","手动","--send"],other))
+            sp([*host,"--resume"],other)
+            self.assertEqual(sp([*host,"--status"],main).strip(),"configured")
+            first=sp([*auto,"首问"],main)
+            self.assertIn("offline-antigravity",first)
+            self.assertEqual(first,sp([*auto,"首问"],other))
+            rejected("替换首问")
+            rejected("--follow-up","首问")
+            self.assertIn("offline-claude",sp([*auto,"--follow-up","反例"],other))
+            rejected("--follow-up","第三轮")
+            (box/"provider.py").unlink()
+            self.assertEqual(sp([*host,"--status"],main).strip(),"unconfigured")
+            with self.assertRaises(subprocess.CalledProcessError):
+                sp([*host,"--invite","claude","--topic","新议题","--send","问题"],main)
             self.assertEqual(git('status','--porcelain'),'')
 
     def test_two_independent_answers_and_no_replay(self):

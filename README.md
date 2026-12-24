@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.23
+Version: 2026.12.24
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -34,6 +34,7 @@ Version: 2026.12.23
 
 ### 版本更新记录
 
+- 2026.12.24 本机配置多 AI 后默认启用 [00 自主讨论](docs/discuss.md)。支持独立探索、方案评议、一次追问和跨窗口暂停。01 由一个 AI 主导，02 在新对话中独立验收。
 - 2026.12.23 新增 [GitHub 推送与核验指南](github-import/README.md)和离线准备脚本。区分常规推送、连接器提交及私有空仓的一次性历史导入，补充标签核验与失败恢复。增加可选的本机同行讨论。Codex、Claude 和 Antigravity 可从当前窗口邀请另一方，只有明确发起三方讨论才分别询问另外两方。提供离线路由测试和本机适配器约定，复制模板不会触发模型调用。
 - 2026.12.21 新增英文快速入门和语言切换，明确双语同步规则，补充从零开始的示例和初始化检查。补充 GitHub 模板创建入口、MIT 许可和科研论文模板链接。云端研发支持换窗、交接恢复、同仓续轮、多线联合验收、共享额度和分阶段自动送测。
 - 2026.12.20 已接入并获准启动的自动研发项目优先通过 Webhook 即时唤醒，每小时检查一次作为后备。精简接入和验证指南，已有项目的运行配置保持不变。
@@ -69,7 +70,7 @@ Version: 2026.12.23
 
 ## 按需扩展
 
-**[本机同行讨论](docs/discuss.md)**　配置好本机客户端和适配器后，在当前窗口说“你们讨论一下”即可取得一份独立意见。点名只请指定方。明确说“三方讨论”时，两方分别答复，由发起方汇总。讨论不改变 00、01、02 的职责。
+**[本机同行讨论](docs/discuss.md)**　配置好本机多 AI 适配器后，00 自行决定是否请一至两位同行参与设计。可直接使用相关项目原文。说“这次不用讨论”可跳过本次，“暂停自主讨论”持续到“恢复自主讨论”。仍可点名邀请或要求三方讨论。未配置时照常使用单 AI。
 
 默认[手动交接](docs/codex-dialogues.md)。已安装对应 Skill 并配置服务时，可在目标项目的本地 00 对话中直接提出以下请求。两项可独立使用，复制模板不会启动任务。
 

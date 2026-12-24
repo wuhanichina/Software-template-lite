@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.23
+Version: 2026.12.24
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -48,7 +48,7 @@ For a usability check, give a first-time tester the app and a task without telli
 
 ## Optional automation
 
-**[Local peer discussion](docs/discuss.md#english)** lets Codex, Claude and Antigravity request an independent opinion in the current conversation. Ask for one peer by name or explicitly request a three-way discussion. Each invited peer receives the original question separately. The template includes an offline test. Live calls require a locally configured adapter and an explicit invitation.
+**[Local peer discussion](docs/discuss.md#english)** starts by default for role 00 once an approved local adapter connects multiple AI clients. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 
 You can run the entire workflow by hand. If your team already uses these tools, you can automate individual steps. Neither tool ships with this template.
 

@@ -58,14 +58,23 @@ def location():
     return box
 
 
-def confirm(sender, trigger, question):
-    peers = targets(sender, trigger)
-    if not peers or os.getenv("STUDIO_DISCUSSION_ACTIVE"):
+def confirm(sender, trigger, question, *, role=None, invite=None):
+    if role in ("02", "experience") or os.getenv("STUDIO_DISCUSSION_ACTIVE"):
+        raise ValueError("Independent or nested session. Nothing sent.")
+    if invite is not None:
+        chosen = invite.split(",")
+        if (role != "00" or trigger or sender not in PEERS or
+                len(set(chosen)) != len(chosen) or not set(chosen) <= set(PEERS) - {sender}):
+            raise ValueError("Only local 00 can select independent peers.")
+        peers = tuple(x for x in PEERS if x in chosen)
+    else:
+        peers = targets(sender, trigger)
+    if not peers:
         raise ValueError("No explicit invitation or nested request. Nothing sent.")
     if not 1 <= len(question) <= 3200 or re.search(
-        r"(?i)\x00|[a-z]:[\\/]|https?://|[\w.+-]+@[\w.-]+|-----BEGIN |sk-[\w-]{10,}|bearer\s|ghp_|github_pat_", question
+        r"(?i)\x00|(?:password|api[_-]?key|access_token)\s*[:=]|-----BEGIN |sk-[\w-]{10,}|bearer\s|ghp_|github_pat_", question
     ):
-        raise ValueError("Use a short, non-sensitive standalone question.")
+        raise ValueError("Use 1–3200 characters and omit credentials.")
     return peers
 
 
@@ -91,10 +100,34 @@ def publish(path, text):
     os.replace(pending, path)
 
 
-def exchange(box, sender, peers, question, baseline, prompt, run=call):
+def reserve(box, sender, topic, number, uid):
+    """One request per round across worktrees, including interrupted attempts."""
+    key = hashlib.sha256(json.dumps([sender, topic]).encode()).hexdigest()
+    folder = box / "topics" / key
+    if not folder.resolve().is_relative_to(box.resolve()):
+        raise ValueError("Invalid topic path.")
+    folder.mkdir(parents=True, exist_ok=True)
+    if number == 2:
+        first = (folder / "1").read_text("ascii")
+        if first == uid or not read(box, first)[1]:
+            raise ValueError("Follow-up requires a completed first round and a new question.")
+    slot = folder / str(number)
+    try:
+        with slot.open("x", encoding="ascii") as f:
+            f.write(uid)
+    except FileExistsError:
+        if slot.read_text("ascii") != uid:
+            raise ValueError("Round already used. Check --recent.")
+
+
+def exchange(box, sender, peers, question, baseline, prompt, run=call, *, topic=None, number=1):
     # One ID per question; small group, one reply per invitee. Never forward a peer's reply.
     signature = json.dumps([baseline, sender, peers, prompt], ensure_ascii=False).encode()
     uid = hashlib.sha256(signature).hexdigest()[:24]
+    if topic:
+        if (box / "paused").exists():
+            raise ValueError("Autonomous discussion paused.")
+        reserve(box, sender, topic, number, uid)
     thread = box / "rounds" / uid
     if not thread.resolve().is_relative_to(box.resolve()):
         raise ValueError("invalid local destination")
@@ -102,10 +135,13 @@ def exchange(box, sender, peers, question, baseline, prompt, run=call):
         thread.mkdir(parents=True)
     except FileExistsError:
         return read(box, uid)
-    publish(thread / "question.md", f"{sender} → {', '.join(peers)}\n{baseline}\n\n{question}\n")
+    label = f" · {topic} · {number}" if topic else ""
+    publish(thread / "question.md", f"{sender} → {', '.join(peers)}{label}\n{baseline}\n\n{question}\n")
     for peer in peers:
         record = {"target": peer, "time": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         try:
+            if topic and (box / "paused").exists():
+                raise RuntimeError("paused")
             data = run(box / "provider.py", peer, prompt)
             body = data["answer"].strip()
             record.update(status="ok", model=data.get("model"), sha256=hashlib.sha256(body.encode()).hexdigest())
@@ -148,12 +184,36 @@ def main():
     p.add_argument("sender", choices=PEERS)
     p.add_argument("question", nargs="?")
     p.add_argument("--trigger", default="")
+    p.add_argument("--role", choices=("00", "01", "02", "experience"))
+    p.add_argument("--invite", help="Local 00 only: comma-separated peer names")
+    p.add_argument("--topic", help="Stable decision name shared by both rounds")
+    p.add_argument("--follow-up", action="store_true")
     action = p.add_mutually_exclusive_group()
+    action.add_argument("--status", action="store_true")
+    action.add_argument("--pause", action="store_true")
+    action.add_argument("--resume", action="store_true")
     action.add_argument("--send", action="store_true")
     action.add_argument("--show")
     action.add_argument("--recent", action="store_true")
     args = p.parse_args()
     box = location()
+    if args.status:
+        client = box / "provider.py"
+        if not client.is_file() or client.resolve() != client:
+            print("unconfigured")
+        else:
+            print("paused" if (box / "paused").exists() else "configured")
+        return
+    if args.pause or args.resume:
+        if args.role != "00" or os.getenv("STUDIO_DISCUSSION_ACTIVE"):
+            p.error("Only the local 00 host can change discussion mode.")
+        box.mkdir(parents=True, exist_ok=True)
+        if args.pause:
+            (box / "paused").touch()
+        else:
+            (box / "paused").unlink(missing_ok=True)
+        print("paused" if args.pause else "resumed")
+        return
     if args.show:
         result, ok = read(box, args.show)
     elif args.recent:
@@ -162,9 +222,12 @@ def main():
         return
     else:
         question = (args.question if args.question is not None else sys.stdin.read()).strip()
-        peers = confirm(args.sender, args.trigger, question)
+        topic = (args.topic or "").strip()
+        if (args.invite is not None) != bool(topic) or (args.follow_up and not topic):
+            p.error("Use --invite and --topic together for autonomous discussion.")
+        peers = confirm(args.sender, args.trigger, question, role=args.role, invite=args.invite)
         baseline = git("rev-parse", "--verify", "refs/heads/main")
-        prompt = ("请作为独立同行，仅就以下脱敏问题用中文简短回答。给出依据、必要条件与可能的反例。"
+        prompt = ("请作为独立同行，仅就以下问题用中文简短回答。给出依据、必要条件与可能的反例。"
                   "不执行操作，不读取其他资料，不调用工具，不联系其他模型。若题目有回传标记，请原样保留。\n\n" + question)
         if not args.send:
             print(args.sender, "→", ", ".join(peers), baseline, "\n", prompt)
@@ -172,13 +235,15 @@ def main():
         client = box / "provider.py"
         if not client.is_file() or client.resolve() != client:
             p.error("No local provider configured. Nothing sent.")
-        result, ok = exchange(box, args.sender, peers, question, baseline, prompt)
+        result, ok = exchange(box, args.sender, peers, question, baseline, prompt,
+                              topic=topic, number=2 if args.follow_up else 1)
     print(result)
     if not ok:
         raise SystemExit(2)
 
 
 if __name__ == "__main__":
+    sys.stderr.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         main()
