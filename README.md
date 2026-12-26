@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.24
+Version: 2026.12.26
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -33,6 +33,8 @@ Version: 2026.12.24
 母版每次修改都同步更新页首 Version、下方记录与相关引用，一同提交。保留最近 10 个日期版本，同日合并。
 
 ### 版本更新记录
+
+- 2026.12.26 支持[本机共享同行适配器](docs/discuss.md#本地接入与检验)。每个项目独立选择同行和 Gemini 型号，分别保存讨论记录、轮次与暂停状态。旧项目可先备份再切换。
 
 - 2026.12.24 增加[工作区空间预检与分批封存](docs/archive.md#空间预检与分批封存)，补充[中断恢复和资源释放](docs/cloud.md#中断恢复和资源释放)的核对方法。预检结果兼容中文路径和旧编码管道。本机配置多 AI 后默认启用 [00 自主讨论](docs/discuss.md)。支持独立探索、方案评议、一次追问和跨窗口暂停。更换主持客户端后，同一议题沿用原轮次。取消同行讨论提问和回复的固定字符数限制，支持通过标准输入传入长文。01 由一个 AI 主导，02 在新对话中独立验收。
 - 2026.12.23 新增 [GitHub 推送与核验指南](github-import/README.md)和离线准备脚本。区分常规推送、连接器提交及私有空仓的一次性历史导入，补充标签核验与失败恢复。增加可选的本机同行讨论。Codex、Claude 和 Antigravity 可从当前窗口邀请另一方，只有明确发起三方讨论才分别询问另外两方。提供离线路由测试和本机适配器约定，复制模板不会触发模型调用。补充[云端里程碑进行中的文档更新规则](docs/cloud.md#里程碑进行中更新文档)，避免沉淀文档时中断研发。
@@ -70,7 +72,7 @@ Version: 2026.12.24
 
 ## 按需扩展
 
-**[本机同行讨论](docs/discuss.md)**　配置好本机多 AI 适配器后，00 自行决定是否请一至两位同行参与设计。可直接使用相关项目原文，长文建议通过 UTF-8 标准输入传入。说“这次不用讨论”可跳过本次，“暂停自主讨论”持续到“恢复自主讨论”。仍可点名邀请或要求三方讨论。未配置时照常使用单 AI。
+**[本机同行讨论](docs/discuss.md)**　同一用户只需安装一次适配器，各项目[单独接入](docs/discuss.md#本地接入与检验)。接入后，00 自行决定是否请一至两位同行参与设计。可直接使用相关项目原文，长文建议通过 UTF-8 标准输入传入。说“这次不用讨论”可跳过本次，“暂停自主讨论”持续到“恢复自主讨论”。仍可点名邀请或要求三方讨论。未配置时照常使用单 AI。
 
 默认[手动交接](docs/codex-dialogues.md)。已安装对应 Skill 并配置服务时，可在目标项目的本地 00 对话中直接提出以下请求。两项可独立使用，复制模板不会启动任务。
 

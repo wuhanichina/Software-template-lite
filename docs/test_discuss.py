@@ -1,5 +1,7 @@
 """Local routing and failure checks. Never starts any model."""
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import tempfile
 import subprocess
@@ -8,6 +10,7 @@ from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import discuss as d
+import bind_peers as binder
 
 
 class Discussion(unittest.TestCase):
@@ -47,6 +50,86 @@ class Discussion(unittest.TestCase):
         with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
             with self.assertRaises(ValueError):
                 d.confirm("codex", "", "x", role="00", invite="claude")
+
+    def test_shared_binding_and_project_isolation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            env = {'USERPROFILE': str(home), 'HOME': str(home)}
+            with patch.dict(os.environ, env):
+                shared = d.shared_provider()
+                self.assertTrue(shared.is_relative_to(home))
+                shared.parent.mkdir(parents=True)
+                shared.write_text(
+                    "import json,sys,pathlib,transport\n"
+                    "config=json.loads(pathlib.Path('peer-settings.json').read_text('utf8'))['gemini_model']\n"
+                    "print(json.dumps(dict(peer=sys.argv[1],answer=config+sys.stdin.read())))\n",
+                    encoding='utf8')
+                (shared.parent/'transport.py').write_text("# shared module", 'utf8')
+                boxes = [home / n / '.local/peers' for n in ('甲','乙')]
+                for box, tag in zip(boxes, ('left','right')):
+                    box.mkdir(parents=True)
+                    (box/'peer-settings.json').write_text(json.dumps(dict(peers=['claude'],gemini_model=tag)), 'utf8')
+                    self.assertEqual(binder.bind(box), 'shared')
+                    self.assertFalse(d.configured(box/'provider.py',['codex']))
+                    self.assertEqual(binder.bind(box), 'already shared')
+                    (box/'transport.py').write_text("raise AssertionError()", 'utf8')
+                def send(i):
+                    return d.exchange(boxes[i], 'codex', ('claude',), 'q', 'abc', 'same', topic='same')
+                with ThreadPoolExecutor(2) as pool:
+                    left, right = pool.map(send, [0,1])
+                for i, (result, tag) in enumerate(((left,'left'), (right,'right'))):
+                    self.assertTrue(result[1])
+                    self.assertTrue(result[0].endswith(tag+'same'))
+                    self.assertEqual(result, d.read(boxes[i], result[0].splitlines()[0]))
+                (boxes[0]/'paused').touch()
+                with self.assertRaises(ValueError):
+                    send(0)
+                self.assertEqual(send(1),right)
+                self.assertEqual(set(shared.parent.iterdir()),{shared,shared.parent/"transport.py"})
+                shared.unlink()
+                self.assertFalse(d.configured(boxes[0]/'provider.py'))
+                with self.assertRaises(ValueError):
+                    binder.bind(boxes[0])
+
+    def test_existing_adapter_preserved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            box = root/'box'
+            box.mkdir()
+            target = box/'provider.py'
+            target.write_bytes(b'custom')
+            with patch.object(binder,'shared_provider',return_value=Path(__file__).resolve()):
+                with self.assertRaises(ValueError):
+                    binder.bind(box)
+                self.assertEqual(target.read_bytes(),b'custom')
+                with self.assertRaises(ValueError):
+                    binder.bind(box, replace=True)
+                (box/'peer-settings.json').write_text('{"peers":["claude"]}', 'utf8')
+                binder.bind(box, replace=True)
+                self.assertEqual(next(box.glob('previous-*/provider.py')).read_bytes(),b'custom')
+                self.assertEqual(target.read_text('utf8'),binder.LAUNCHER)
+
+    def test_shared_config_and_git_overrides(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            box = Path(tmp)
+            for value in ({}, [], {"peers":["unknown"]}, {"peers":["claude","claude"]},
+                          {"peers":["antigravity"]}, {"peers":["antigravity"],"gemini_model":3}):
+                (box/"peer-settings.json").write_text(json.dumps(value), encoding="utf8")
+                with self.assertRaises(ValueError):
+                    d.project_peers(box)
+            with patch.dict(os.environ,GIT_DIR=tmp):
+                with self.assertRaises(ValueError):
+                    d.location()
+
+    def test_post_check_warning_keeps_answer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            box = Path(tmp).resolve()
+            result, ok = d.exchange(box,"codex",("claude",),"q","base","p",
+                                    run=lambda *args: {"answer":"complete","warning":True})
+            self.assertTrue(ok)
+            self.assertTrue(result.endswith("complete"))
+            self.assertIn("核对本机订阅", result)
+            self.assertEqual(d.read(box,result.splitlines()[0]), (result,ok))
 
     def test_empty_content(self):
         with self.assertRaises(ValueError):

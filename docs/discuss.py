@@ -46,16 +46,56 @@ def git(*argv):
 
 
 def location():
+    if any(os.environ.get(k) for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE")):
+        raise ValueError("Run from a normal worktree without Git directory overrides.")
     common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
     if common.name != ".git" or git("rev-parse", "--is-bare-repository") != "false":
         raise ValueError("A local working tree is required.")
     root = common.parent.resolve()
     box = root / ".local/peers"
-    if box.resolve() != box or subprocess.run(
-        ["git", "-C", str(root), "check-ignore", "-q", "--", ".local/peers/test.md"]
-    ).returncode:
+    # Check the main worktree, even when invoked from a linked checkout.
+    paths = [".local/peers/" + name for name in (
+        "provider.py", "peer-settings.json", "rounds/id/question.md",
+        "topics/id/1", "paused", "usage-warnings.log", "previous-id/provider.py")]
+    if (box.resolve() != box or git("-C", str(root), "ls-files", "--", ".local/peers")
+            or set(git("-C", str(root), "check-ignore", "--", *paths).splitlines()) != set(paths)):
         raise ValueError("The local mailbox must be outside version control.")
     return box
+
+
+def shared_provider():
+    base = Path.home() / ".local/share"
+    return base / "SoftwareTemplateLite/peers/v1/provider.py"
+
+
+def project_peers(box):
+    path = box / "peer-settings.json"
+    if not path.is_file() or path.resolve() != path:
+        raise ValueError("Create an independent peer-settings.json in the project mailbox.")
+    settings = json.loads(path.read_text("utf-8-sig"))
+    peers = settings.get("peers") if isinstance(settings, dict) else None
+    model = settings.get("gemini_model") if isinstance(settings, dict) else None
+    if (not isinstance(peers, list) or not peers or any(x not in PEERS for x in peers)
+            or len(peers) != len(set(peers)) or set(settings) - {"peers", "gemini_model"}
+            or ("antigravity" in peers and (not isinstance(model, str) or not model.strip()))):
+        raise ValueError("Check project peer names and Gemini model.")
+    return peers
+
+
+def configured(client, requested=()):
+    if not client.is_file() or client.resolve() != client:
+        return False
+    with client.open("rb") as stream:
+        if stream.readline().strip() != b"# software-template-lite shared provider v1":
+            return True
+    try:
+        enabled = project_peers(client.parent)
+    except (ValueError, OSError):
+        return False
+    if not set(requested).issubset(enabled):
+        return False
+    shared = shared_provider()
+    return shared.is_absolute() and shared.is_file() and shared.resolve() == shared and shared != client
 
 
 def confirm(sender, trigger, question, *, role=None, invite=None):
@@ -147,6 +187,8 @@ def exchange(box, sender, peers, question, baseline, prompt, run=call, *, topic=
             data = run(box / "provider.py", peer, prompt)
             body = data["answer"].strip().replace("\r\n", "\n").replace("\r", "\n")
             record.update(status="ok", model=data.get("model"), sha256=hashlib.sha256(body.encode()).hexdigest())
+            if data.get("warning"):
+                record["warning"] = True
             publish(thread / (peer + ".md"), body)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
             record.update(status="unavailable")
@@ -177,6 +219,8 @@ def read(box, uid):
         body = (path / (peer + ".md")).read_text("utf8")
         if hashlib.sha256(body.encode()).hexdigest() != receipt["sha256"]:
             raise ValueError("stored response changed")
+        if receipt.get("warning"):
+            lines.append(peer + " · 回信已保存，请核对本机订阅用量，不重复发送。")
         lines.append(peer + "\n" + body)
     return "\n\n".join(lines), ok
 
@@ -201,7 +245,7 @@ def main():
     box = location()
     if args.status:
         client = box / "provider.py"
-        if not client.is_file() or client.resolve() != client:
+        if not configured(client):
             print("unconfigured")
         else:
             print("paused" if (box / "paused").exists() else "configured")
@@ -235,8 +279,8 @@ def main():
             print(args.sender, "→", ", ".join(peers), baseline, "\n", prompt)
             return
         client = box / "provider.py"
-        if not client.is_file() or client.resolve() != client:
-            p.error("No local provider configured. Nothing sent.")
+        if not configured(client, peers):
+            p.error("Check the local provider and enabled peers. Nothing sent.")
         result, ok = exchange(box, args.sender, peers, question, baseline, prompt,
                               topic=topic, number=2 if args.follow_up else 1)
     print(result)

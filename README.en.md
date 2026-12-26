@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.24
+Version: 2026.12.26
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -48,7 +48,7 @@ For a usability check, give a first-time tester the app and a task without telli
 
 ## Optional automation
 
-**[Local peer discussion](docs/discuss.md#english)** starts by default for role 00 once an approved local adapter connects multiple AI clients. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
+**[Local peer discussion](docs/discuss.md#english)** is available to role 00 by default after you bind the project. Install the approved adapter once per user. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 
 You can run the entire workflow by hand. If your team already uses these tools, you can automate individual steps. Neither tool ships with this template.
 

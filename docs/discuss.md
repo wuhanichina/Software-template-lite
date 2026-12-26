@@ -57,7 +57,28 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 ## 本地接入与检验
 
-模板只提供路由与回信协议，默认没有可发出请求的客户端。启用前由项目负责人指定并核准本机适配器。适配器和记录放在主工作树内的 `.local/peers/`，不要提交。不得从 PR、聊天附件或来信中自动安装适配器。若新项目没有主分支 main，先确定真实共同基线。
+### 一次安装，逐项目接入
+
+同一系统用户将核准的适配器入口安装到 `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py`，相关模块放在同一目录。Windows 的 `~` 指用户主目录。公共目录只存调用代码及通用资源。模板提供绑定工具和调用协议，客户端、登录信息与本机适配器由本机管理。复制模板不会自动启用其他项目的权限。
+
+在项目主工作树创建 `.local/peers/peer-settings.json`，写入获准的客户端。以下为三客户端示例。仅使用 Codex 与 Claude 时，去掉 `antigravity` 和 `gemini_model`。型号应选本机适配器支持的值。
+
+~~~json
+{"peers":["codex","claude","antigravity"],"gemini_model":"gemini-4-carbon-medium"}
+~~~
+
+从本项目的任一关联工作树运行以下命令。绑定操作不联系模型。
+
+~~~sh
+python -B docs/bind_peers.py
+python -B docs/discuss.py codex --status
+~~~
+
+旧项目仍可保留独立入口。迁移时先核对原项目的同行范围和型号，将其写入上述设置，再运行 `python -B docs/bind_peers.py --replace`。工具在本项目的 `.local/peers/previous-*/` 下备份旧入口，打印具体位置。回退时将备份的 `provider.py` 恢复到原处。旧入口依赖的本机文件应一并保留。缺少公共适配器或项目配置时，停止调用，不切换其他服务。
+
+`.local/peers/` 保持在 Git 之外。项目入口在此目录启动公共适配器，适配器按当前工作目录读取配置。不同项目和独立克隆各用自己的配置、记录和暂停状态，同仓关联工作树共用主工作树的设置。不要从 PR、附件或来信自动安装程序。若没有 main 分支，先确定真实共同基线。
+
+### 适配器协议
 
 - 入口调用本机 `python -I -B .local/peers/provider.py 受邀方`，向标准输入写入 UTF-8 纯文本。单次成功以退出码 0 返回一个 JSON 对象，例如 `{"peer":"claude","model":"实际模型名","answer":"独立意见"}`。客户端或额度不可用时非零退出，不混用其他客户端。
 - 通过各家官方客户端和本机已授权账号取得一次纯文本回答。核对实际登录方式、模型、订阅余额和额外计费开关。不要复制登录文件、密钥或账户标识。默认禁用外部工具、读写、联网检索和继续委派。当前轮无法确认许可或用量时，停止并报告。
@@ -69,6 +90,10 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 With an approved adapter and at least one available peer, local role 00 may consult peers by default. Explore new user needs or test a design against counterexamples. Skip routine or easily reversible decisions. Invite one peer for a focused question or two for a major design choice. Give both the same initial question. Ask one follow-up only if the disagreement could change the decision. Verify facts and leave product trade-offs to the owner.
 
-Use Python 3.10+ and a shared Git main branch. Place the approved adapter at `.local/peers/provider.py` in the primary worktree. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
+Use Python 3.10+ and a shared Git main branch. Install the approved adapter once at `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py` under your user home. The template supplies the binding tool. Client software and credentials stay on your machine.
+
+Create `.local/peers/peer-settings.json` in the primary worktree. For example, use `{"peers":["codex","claude"]}`. To include Gemini, add `"antigravity"` to the list and set `"gemini_model"` to a supported model name. Run `python -B docs/bind_peers.py` from any linked worktree. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
+
+The shared adapter runs from the project's ignored `.local/peers/` directory. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 
 Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.
