@@ -4,7 +4,7 @@
 
 ## 00 自主讨论
 
-主工作树已配置经负责人核准的本机适配器，且至少有一个可用同行时，00 默认自主主持讨论。无需单独开启。未配置就独立推进。01 仅响应负责人明确邀请。02、盲评、体验官、云端任务和受邀方不发起讨论。
+本机 00 启动时自动检测共享适配器。新项目有适配器就默认启用自主讨论，没有就独立推进，无需逐项目配置。01 仅响应负责人明确邀请。02、盲评、体验官、云端任务和受邀方不发起讨论。
 
 先判断哪项发现会改变决定。探索新产品时，可以直接请同行从原始场景出发，寻找被忽略的需求或更简单的做法。评议已有方案时，给出约束和具体方案，请同行找出失败条件和反例。
 
@@ -37,12 +37,12 @@
 
 自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，换窗口、工作树或主持客户端后仍沿用原轮次，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
 
-换窗后先用 `--status` 查看配置和暂停状态。configured 表示适配器已就位，账号和额度仍由本机适配器核对。
+本机 00 首次启动和换窗时自行执行下方第一条命令。返回 `configured` 表示入口已就位，账号和额度在调用时核对。`unconfigured` 时按单 AI 工作，`paused` 时保持暂停。
 
 以下为 Bash 示例。PowerShell 7 可用 `Get-Content -Raw -Encoding utf8 question.txt | python -B docs/discuss.py codex --role 00 --invite claude --topic design-v1`。
 
 ~~~sh
-python -B docs/discuss.py codex --status
+python -B docs/discuss.py codex --role 00 --status
 python -B docs/discuss.py codex --role 00 --invite claude --topic design-v1 < question.txt
 python -B docs/discuss.py codex --role 00 --invite claude,antigravity --topic pause-v1 "任务暂停后重启，哪些操作可能重复？"
 python -B docs/discuss.py codex --role 00 --invite claude --topic pause-v1 --follow-up "已写入结果但尚未标记完成时，恢复后怎么判断？"
@@ -57,17 +57,19 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 ## 本地接入与检验
 
-### 一次安装，逐项目接入
+### 一次安装，新项目自动接入
 
-同一系统用户将核准的适配器入口安装到 `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py`，相关模块放在同一目录。Windows 的 `~` 指用户主目录。公共目录只存调用代码及通用资源。模板提供绑定工具和调用协议，客户端、登录信息与本机适配器由本机管理。复制模板不会自动启用其他项目的权限。
+同一系统用户将核准的适配器入口安装到 `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py`，相关模块放在同一目录。Windows 的 `~` 指用户主目录。公共目录只存调用代码及通用资源。模板提供绑定工具和调用协议，客户端、登录信息与本机适配器由本机管理。本地复制模板时排除 `.local/peers/`，以免带入旧项目的记录和设置。
 
-在项目主工作树创建 `.local/peers/peer-settings.json`，写入获准的客户端。以下为三客户端示例。仅使用 Codex 与 Claude 时，去掉 `antigravity` 和 `gemini_model`。型号应选本机适配器支持的值。
+00 首次检查状态或首次发送时，脚本在主工作树的 `.local/peers/` 内自动生成入口和独立的 `peer-settings.json`。检测过程不调用模型。没有安装时不写入配置，下次启动重新检测。已有入口和设置优先，保留暂停状态。有旧讨论记录但入口已移除时，不自动恢复。
+
+默认设置如下，仅在需要更改时编辑。仅使用 Codex 与 Claude 时，去掉 `antigravity` 和 `gemini_model`。型号应选本机适配器支持的值。
 
 ~~~json
 {"peers":["codex","claude","antigravity"],"gemini_model":"gemini-4-carbon-medium"}
 ~~~
 
-从本项目的任一关联工作树运行以下命令。绑定操作不联系模型。
+需要恢复已移除的入口时，在保留设置的前提下从任一关联工作树运行以下命令。
 
 ~~~sh
 python -B docs/bind_peers.py
@@ -92,7 +94,9 @@ With an approved adapter and at least one available peer, local role 00 may cons
 
 Use Python 3.10+ and a shared Git main branch. Install the approved adapter once at `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py` under your user home. The template supplies the binding tool. Client software and credentials stay on your machine.
 
-Create `.local/peers/peer-settings.json` in the primary worktree. For example, use `{"peers":["codex","claude"]}`. To include Gemini, add `"antigravity"` to the list and set `"gemini_model"` to a supported model name. Run `python -B docs/bind_peers.py` from any linked worktree. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
+At startup, local role 00 runs `python -B docs/discuss.py codex --role 00 --status` with the current client name. In a new project, the first check or send automatically creates the local launcher and settings if the shared adapter exists. The check makes no model call. Without an adapter, continue with one assistant. Existing settings and pauses take precedence.
+
+The defaults enable Codex, Claude and Antigravity with `gemini-4-carbon-medium`. To change them, edit `.local/peers/peer-settings.json` in the primary worktree. For example, `{"peers":["codex","claude"]}` enables only two clients. If an entry was removed from a project with previous discussions, restore it with `python -B docs/bind_peers.py`. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
 
 The shared adapter runs from the project's ignored `.local/peers/` directory. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 

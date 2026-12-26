@@ -82,6 +82,14 @@ def project_peers(box):
     return peers
 
 
+def prepare(box, role):
+    client = box / "provider.py"
+    if role in (None, "00") and not client.exists() and not os.getenv("STUDIO_DISCUSSION_ACTIVE"):
+        from bind_peers import auto_bind
+        auto_bind(box)
+    return client
+
+
 def configured(client, requested=()):
     if not client.is_file() or client.resolve() != client:
         return False
@@ -244,7 +252,7 @@ def main():
     args = p.parse_args()
     box = location()
     if args.status:
-        client = box / "provider.py"
+        client = prepare(box, args.role)
         if not configured(client):
             print("unconfigured")
         else:
@@ -278,7 +286,7 @@ def main():
         if not args.send:
             print(args.sender, "→", ", ".join(peers), baseline, "\n", prompt)
             return
-        client = box / "provider.py"
+        client = prepare(box, args.role)
         if not configured(client, peers):
             p.error("Check the local provider and enabled peers. Nothing sent.")
         result, ok = exchange(box, args.sender, peers, question, baseline, prompt,

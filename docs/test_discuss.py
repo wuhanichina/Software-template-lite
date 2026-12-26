@@ -51,6 +51,41 @@ class Discussion(unittest.TestCase):
             with self.assertRaises(ValueError):
                 d.confirm("codex", "", "x", role="00", invite="claude")
 
+    def test_new_project_detects_shared_adapter(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            box = home / "project/.local/peers"
+            with patch.dict(os.environ, HOME=str(home), USERPROFILE=str(home)):
+                shared = d.shared_provider()
+                self.assertTrue(shared.is_relative_to(home))
+                self.assertFalse(d.configured(d.prepare(box, "00")))
+                self.assertFalse(box.exists())
+                shared.parent.mkdir(parents=True)
+                shared.write_text("raise AssertionError('must not execute')", "utf8")
+                for role in ("01", "02", "experience"):
+                    d.prepare(box, role)
+                    self.assertFalse(box.exists())
+                with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+                    d.prepare(box, "00")
+                    self.assertFalse(box.exists())
+                self.assertTrue(d.configured(d.prepare(box, "00"), d.PEERS))
+                self.assertEqual(d.project_peers(box), list(d.PEERS))
+                self.assertFalse((box / "rounds").exists())
+                custom = home / "custom/.local/peers"
+                custom.mkdir(parents=True)
+                config = custom / "peer-settings.json"
+                config.write_text('{"peers":["claude"]}', "utf8")
+                (custom / "paused").touch()
+                self.assertTrue(d.configured(d.prepare(custom, "00"), ["claude"]))
+                self.assertFalse(d.configured(d.prepare(custom, "00"), ["codex"]))
+                self.assertTrue((custom / "paused").exists())
+                self.assertEqual(config.read_text("utf8"), '{"peers":["claude"]}')
+                bad = home / "bad/.local/peers"
+                bad.mkdir(parents=True)
+                (bad / "peer-settings.json").write_text("{}", "utf8")
+                self.assertFalse(d.configured(d.prepare(bad, "00")))
+                self.assertEqual((bad / "peer-settings.json").read_text("utf8"), "{}")
+
     def test_shared_binding_and_project_isolation(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()

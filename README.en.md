@@ -14,7 +14,7 @@ You’ll start with Markdown files and empty `src/` and `tests/` directories. Ch
 
 ## Start a project
 
-[Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. For an existing project, bring over just the files you need and merge any overlapping instructions.
+[Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. If you copy a local folder, leave out `.git/` and `.local/peers/` so the new project starts with its own history. For an existing project, bring over just the files you need and merge any overlapping instructions.
 
 The project notes are in Chinese. You can write your own in English. If you use an AI assistant, open a design chat and try this prompt:
 
@@ -48,7 +48,7 @@ For a usability check, give a first-time tester the app and a task without telli
 
 ## Optional automation
 
-**[Local peer discussion](docs/discuss.md#english)** is available to role 00 by default after you bind the project. Install the approved adapter once per user. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
+**[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 
 You can run the entire workflow by hand. If your team already uses these tools, you can automate individual steps. Neither tool ships with this template.
 

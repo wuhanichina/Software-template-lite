@@ -1,5 +1,6 @@
 """Bind one repository to an approved per-user text adapter without calling a model."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from discuss import location, project_peers, shared_provider
+from discuss import PEERS, location, project_peers, shared_provider
 
 
 LAUNCHER = '''# software-template-lite shared provider v1
@@ -31,6 +32,31 @@ os.chdir(box)
 sys.path.insert(0, str(shared.parent))
 runpy.run_path(str(shared), run_name="__main__")
 '''
+
+
+def auto_bind(box):
+    """Initialize only a new mailbox. Existing adapters and decisions take precedence."""
+    target = box / "provider.py"
+    shared = shared_provider()
+    if (os.getenv("STUDIO_DISCUSSION_ACTIVE") or target.exists() or target.is_symlink()
+            or not shared.is_file() or shared.resolve() != shared):
+        return
+    if any((box / name).exists() for name in ("rounds", "topics")):
+        return
+    box.mkdir(parents=True, exist_ok=True)
+    settings = box / "peer-settings.json"
+    if not settings.exists():
+        defaults = {"peers": list(PEERS), "gemini_model": "gemini-4-carbon-medium"}
+        try:
+            with settings.open("x", encoding="utf8") as f:
+                json.dump(defaults, f, indent=2)
+        except FileExistsError:
+            pass
+    try:
+        bind(box)
+    except (ValueError, FileExistsError):
+        # Keep custom or invalid settings intact. The caller checks readiness.
+        return
 
 
 def bind(box, replace=False):
