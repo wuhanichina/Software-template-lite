@@ -8,7 +8,11 @@ Version: 2026.12.27
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
-**You decide what to build and why.** Use separate conversations to design a feature, implement it, and find out whether it works for the people who need it.
+**We want one person with a long-term idea to be able to lead a team of AI assistants that can design, build and challenge its own work.**
+
+Start with a small change. Rename a document, save it and open it again. Did the paragraphs keep their order and formatting? What happens if you cancel instead? Give one assistant the task and ask another to try these [three cases](docs/acceptance.md) independently.
+
+Months later, a newcomer should be able to explain the original choice, reproduce the result and pick up the next question.
 
 You’ll start with Markdown files and empty `src/` and `tests/` directories. Choose your own language, framework, and build tools. There’s no app to run yet.
 
