@@ -63,6 +63,20 @@ class Recovery(unittest.TestCase):
             self.run_once(uid)
         self.assertEqual(self.calls, 1)
 
+    def test_legacy_or_invalid_marker(self):
+        uid = self.run_once()[0].splitlines()[0]
+        thread = self.box / "rounds" / uid
+        for name in ("done", "antigravity.json", "request.lock"):
+            (thread / name).unlink()
+        for marker in (None, "invalid"):
+            if marker:
+                (thread / "request.lock").write_text(marker, "ascii")
+            self.assertIn("核对原终端", d.read(self.box, uid)[0])
+            with self.assertRaisesRegex(ValueError, "仍在执行"):
+                self.run_once(uid)
+            self.assertFalse((thread / "manual-1").exists())
+        self.assertEqual(self.calls, 1)
+
     def test_long_and_deadline(self):
         for peer, limit in [("antigravity", 1200), ("claude", 360)]:
             val = {"peer": peer, "answer": "文"*16000}
