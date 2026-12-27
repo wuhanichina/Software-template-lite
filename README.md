@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.26
+Version: 2026.12.27
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -24,7 +24,7 @@ Version: 2026.12.26
    - **本地复制**：保留隐藏配置文件，排除 `.git/` 和 `.local/peers/`，独立初始化 Git。
    - **已有项目**：对照模板版本按需同步，保留原仓库和项目约定。
    - **已有本地 Git 历史**：按[推送与核验指南](github-import/README.md)保留原提交和标签。首次导入请创建空仓，跳过 GitHub 模板初始化。
-2. 在 Codex、Antigravity 或其他 AI 编程工具中打开项目，确认已读取 [AGENTS.md](AGENTS.md)，先建 **00 概念设计**，用一句话描述产品和用户，逐步形成[产品愿景](VISION.md)与[概念设计](docs/concept.md)。
+2. 在 Codex、Antigravity 或其他 AI 编程工具中打开项目，确认已读取 [AGENTS.md](AGENTS.md)，先建 **00 概念设计**，用一句话描述产品和用户，逐步形成[产品总体构想与设计纲领](VISION.md)与[概念设计](docs/concept.md)。
 3. 确定第一项可演示的功能，约定一个应改变的行为和一个应保持的行为。按需建立 **01 执行** 和 **02 验收**。首条消息见[角色与交接指南](docs/codex-dialogues.md)。
 4. 副本换用项目名称和简介，按下文登记模板版本。首次运行成功后填写已验证的命令。源码、测试默认放在 `src/`、`tests/`，可随技术栈调整。
 
@@ -33,6 +33,8 @@ Version: 2026.12.26
 母版每次修改都同步更新页首 Version、下方记录与相关引用，一同提交。保留最近 10 个日期版本，同日合并。
 
 ### 版本更新记录
+
+- 2026.12.27 将 [VISION.md](VISION.md) 升级为长期维护的产品总体构想与设计纲领。保留简短摘要，取消正文页数限制。00 在重要里程碑回顾累积的例外，区分长期构想、已确认原则和待验证假设。开发与验收仍按负责人确认的范围进行。
 
 - 2026.12.26 新项目启动 00 时自动检测[本机共享同行适配器](docs/discuss.md#本地接入与检验)。已安装则默认启用自主讨论，未安装则使用单 AI。每个项目独立选择同行和 Gemini 型号，分别保存讨论记录、轮次与暂停状态。旧项目可先备份再切换。
 
@@ -53,7 +55,7 @@ Version: 2026.12.26
 本项目的维护规范已同步至 [Software-template-lite YYYY.MM.DD](https://github.com/wuhanichina/Software-template-lite/commit/COMMIT)。
 ```
 
-下次同步在母版用 `git diff <上次提交> <目标提交>` 比较，选择适用的变更，验证后更新链接并注明保留差异。保留项目愿景、进度、验收判据和专属约定。运行中的调度协议、角色绑定、计划和权限单独切换。
+下次同步在母版用 `git diff <上次提交> <目标提交>` 比较，选择适用的变更，验证后更新链接并注明保留差异。保留项目总体构想、进度、验收判据和专属约定。运行中的调度协议、角色绑定、计划和权限单独切换。
 
 ## 运行与验证
 

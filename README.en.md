@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.26
+Version: 2026.12.27
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -28,19 +28,25 @@ You can also edit these files yourself. Replace the sample text with your own de
 
 | File | Example for a word counter |
 | --- | --- |
-| [VISION.md](VISION.md) | A writer pastes a paragraph and sees the word count as they edit. The original text stays intact. |
+| [VISION.md](VISION.md) | Writers should be able to check length without interrupting their work. Keep their text intact, even when a counting rule changes. |
 | [docs/acceptance.md](docs/acceptance.md) | Count groups of characters separated by whitespace. “Hello world” counts as two words, even with extra spaces. Clearing the text resets the count to zero. |
 | [STATUS.md](STATUS.md) | The counting rule is agreed. Next, build a text box with a live count. File import can wait. |
 
 **You’re ready to build** when someone opening the repository can tell who the feature is for, how to check it, and what to do next. Commit those decisions so every chat starts from the same version.
 
+### Keep the design charter current
+
+Start [VISION.md](VISION.md) with a short summary. Expand it as you learn why the project matters, who it serves, and which ideas guide the design. Walk through one end-to-end task to show how the parts fit together. Explain what takes priority when goals conflict and which questions are still open. There is no page limit.
+
+Distinguish agreed principles, long-term ambitions and assumptions to test. For example, a writer may eventually want to compare drafts. That goal can guide a choice between equally practical designs. It does not commit the team to storing drafts in the first release.
+
 ## One project, three conversations
 
 You can use the same assistant for all three roles. Keep the design chat as **00** and open a fresh chat for each of the other two. Give each chat the agreed files.
 
-- **00 · Design** — Decide what the first version should do and which trade-offs need your input.
-- **01 · Implementation** — Build the counter and test it. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
-- **02 · Independent review** — Try the candidate in a clean checkout. Paste text with tabs and line breaks. Record what happened before reading the developer’s assessment.
+- **00 · Design** — Maintain the charter. At major milestones, check whether small exceptions have added up to a change in what users can do. Propose revisions for the owner to approve and record major changes in [decision records](docs/adr/README.md).
+- **01 · Implementation** — Build and test only the agreed scope. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
+- **02 · Independent review** — Try the candidate in a clean checkout. Paste text with tabs and line breaks. Record what happened before reading the developer’s assessment. Judge the release against agreed behavior and tests. Report any divergence from the charter separately.
 
 Send defects back to 01. If the expected behavior is unclear, return to 00. After the first working build, replace this introduction with your setup, run, and test commands. Record the template version and commit for future updates.
 
