@@ -36,7 +36,7 @@ You can also edit these files yourself. Replace the sample text with your own de
 
 ### Keep the design charter current
 
-Start [VISION.md](VISION.md) with a short summary. Expand it as you learn why the project matters, who it serves, and which ideas guide the design. Walk through one end-to-end task to show how the parts fit together. Explain what takes priority when goals conflict and which questions are still open. There is no page limit.
+Open [VISION.md](VISION.md) with a scene that shows a first-time reader what you hope to make possible. What could someone do in a few years that they struggle to do today? Expand it as you learn why the project matters, who it serves, and which ideas guide the design. Walk through one end-to-end task to show how the parts fit together. Explain what takes priority when goals conflict and which questions are still open. There is no page limit.
 
 Distinguish agreed principles, long-term ambitions and assumptions to test. For example, a writer may eventually want to compare drafts. That goal can guide a choice between equally practical designs. It does not commit the team to storing drafts in the first release.
 
