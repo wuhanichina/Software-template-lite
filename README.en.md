@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.27.1
+Version: 2026.12.27.2
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -67,7 +67,11 @@ Use trusted project commands and refreshed Git refs. Record each repair before s
 
 ## Optional automation
 
-Failed local reviews report a reason and elapsed time. With explicit owner approval, rerun the same single-reviewer command and input with `--retry-unavailable ID` once. The previous receipt is retained. Active and answered requests are never retried.
+Milestone checks report file names and line numbers. Whitespace warnings allow tests to continue. Conflict markers and Git errors stop the check.
+
+Local discussions and reviews screen the original input for common credentials and report the category and line number. Remove credentials before sending. The filter can miss some formats.
+
+With explicit owner approval, repeat the original single-peer command and input with `--retry-unavailable ID` once after a failed reply or confirmed interruption. The first attempt is preserved. A retry may use quota twice. If the process lock is missing or inconclusive, check the original terminal, running processes and adapter logs. Active, uncertain and answered requests stay closed to retries.
 
 **[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 

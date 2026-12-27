@@ -1,11 +1,13 @@
 """Disposable Git repositories and an offline reviewer. No network or live accounts."""
 import contextlib
 import io
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -19,6 +21,10 @@ class Milestone(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
+        from unittest.mock import patch
+        home = patch.dict(os.environ, HOME=tmp.name, USERPROFILE=tmp.name)
+        home.start()
+        self.addCleanup(home.stop)
         for key in ("CI", "GITHUB_ACTIONS", "STUDIO_DISCUSSION_ACTIVE"):
             saved = os.environ.pop(key, None)
             if saved is not None:
@@ -42,6 +48,104 @@ class Milestone(unittest.TestCase):
         m.git("switch", "-q", "main")
         self.save("unit", "milliseconds")
         m.git("switch", "-q", "feature")
+
+    def test_diff_diagnostics(self):
+        self.save("sample.md", "line  \nnext\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            m.check("main", "HEAD", ["git", "--version"])
+        self.assertIn("sample.md:1:", out.getvalue())
+        self.assertIn("CHECK_OK", out.getvalue())
+        self.save("sample.md", "line  \n<<<<<<< left\n>>>>>>> right\n")
+        with self.assertRaises(ValueError) as error:
+            m.check("main", "HEAD", self.cmd)
+        for line in (2, 3):
+            self.assertIn(f"sample.md:{line}:", str(error.exception))
+        with self.assertRaisesRegex(ValueError, "git diff --check failed"):
+            m.check_diff(Path.cwd(), "missing-revision")
+
+    def test_markdown_underline_and_one_sided_conflicts(self):
+        title = "Title\n=======\ntext\n"
+        self.save("h.md", title)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            m.check("main", "HEAD", ["git", "--version"])
+        self.assertIn("h.md:2:", out.getvalue())
+        self.assertIn("CHECK_OK", out.getvalue())
+        for marker in ("<<<<<<< left", ">>>>>>> right", "||||||| base"):
+            with self.subTest(marker=marker):
+                self.save("h.md", title + marker + "\n")
+                with self.assertRaisesRegex(ValueError, "h.md:4:"):
+                    m.check_diff(Path.cwd(), self.base)
+
+    def test_review_credentials_before_serialization(self):
+        box = m.discuss.location()
+        with self.assertRaisesRegex(ValueError, "第 3 行.*密钥") as error:
+            m.review("M", "codex", ["codex"], "HEAD", "main",
+                     '\nsummary\n{"client_secret": "sensitive"}')
+        self.assertNotIn("sensitive", str(error.exception))
+        self.assertFalse(box.exists())
+
+    def test_killed_request_and_concurrent_recovery(self):
+        box = m.discuss.location()
+        box.mkdir(parents=True)
+        (box / "provider.py").write_text(
+            "import json,sys,time,pathlib\n"
+            "P=pathlib.Path\n"
+            "with P('calls').open('a') as f: f.write('x')\n"
+            "if not P('ready').exists():\n"
+            "    P('ready').touch()\n"
+            "    for i in range(600):\n"
+            "        if P('stop').exists(): break\n"
+            "        time.sleep(.1)\n"
+            "    P('stopped').touch()\n"
+            "    sys.exit(1)\n"
+            "print(json.dumps(dict(peer=sys.argv[1],answer='offline')))\n", "utf8")
+
+        def wait_for(name):
+            deadline = time.monotonic() + 15
+            while not (box / name).exists():
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(.05)
+
+        for args in ([m.discuss.__file__, "claude", "--role", "00", "--invite", "codex",
+                      "--topic", "brk", "--send"],
+                     [m.__file__, "review", "M", "--host", "claude", "--developers", "claude"]):
+            cmd = [sys.executable, "-B", *args]
+            def start(*extra):
+                p = subprocess.Popen(cmd + list(extra), stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf8")
+                p.stdin.write("sample")
+                p.stdin.close()
+                p.stdin = None
+                return p
+
+            first = start()
+            try:
+                wait_for("ready")
+                thread, = [p for p in (box / "rounds").iterdir() if not (p / "done").exists()]
+                retry = ["--retry-unavailable", thread.name]
+                active = start(*retry)
+                self.assertIn("仍在执行", active.communicate(timeout=15)[1])
+                self.assertNotEqual(active.returncode, 0)
+                self.assertFalse((thread / "manual-1").exists())
+            finally:
+                first.kill()
+                first.communicate()
+                (box / "stop").touch()
+            wait_for("stopped")
+            self.assertIn("已中断", start().communicate(timeout=15)[0])
+            self.assertEqual((box / "calls").read_text(), "x")
+            (thread / "codex.part").write_text("partial", "utf8")
+            attempts = [start(*retry), start(*retry)]
+            outputs = [p.communicate(timeout=20) for p in attempts]
+            successes = [err for p, (_, err) in zip(attempts, outputs) if p.returncode == 0]
+            self.assertEqual(len(successes), 1, outputs)
+            self.assertIn("重复消耗", successes[0])
+            self.assertEqual((thread / "manual-1/codex.part").read_text(), "partial")
+            self.assertEqual((box / "calls").read_text(), "xx")
+            original = json.loads((thread / "manual-1/original.json").read_text("utf8"))
+            self.assertEqual(original["reason"], "interrupted")
+            for name in ("ready", "stop", "stopped", "calls"):
+                (box / name).unlink()
 
     def test_conflict_does_not_touch_developer(self):
         tip = self.save("unit", "minutes")
@@ -91,7 +195,7 @@ class Milestone(unittest.TestCase):
         (box / "provider.py").write_text("raise AssertionError()", "utf8")
         with patch.object(m.discuss, "exchange", return_value=("", True)):
             with self.assertRaisesRegex(ValueError, "invalid review ID"):
-                m.review("M1", "codex", ["codex"], "HEAD", "main", "sample")
+                m.review("M1", "codex", ["codex"], "HEAD", "main", "password is optional")
 
     def test_failed_review_does_not_echo_or_resend(self):
         box = m.discuss.location()

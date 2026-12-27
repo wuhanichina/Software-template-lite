@@ -19,6 +19,31 @@ def environment(**changes):
 
 
 class Discussion(unittest.TestCase):
+    def test_credentials(self):
+        for sample, category in (
+                ("password is hunter2", "口令"), ("密码是 hunter2", "口令"),
+                ("passwd=hunter2", "口令"), ("pwd: hunter2", "口令"),
+                ("密码为 hunter2", "口令"), ("password is: hunter2", "口令"),
+                ("密钥是 abcdef123", "密钥"), ("secret is abcdef123", "密钥"),
+                ("AKIAIOSFODNN7EXAMPLE", "AWS"), ("secret=abcdef", "密钥"),
+                ("postgres://u:pw@h/db", "连接地址"), ("xoxb-1-2-abc", "Slack"),
+                ('{"client_secret":"abcdef"}', "密钥"), ('{"password":"abcdef"}', "口令"),
+                ("密码：abcdef", "口令"), ("口令是abcdef", "口令"), ("token: abcdef", "令牌"),
+                ("api_key=abcdef", "密钥"), ("bearer abcdef", "令牌"),
+                ("-----BEGIN PRIVATE KEY-----", "私钥"), ("github_pat_abcdef", "令牌")):
+            with self.subTest(sample=sample), self.assertRaisesRegex(ValueError, "第 2 行.*" + category) as err:
+                d.confirm("claude", "三方讨论", "intro\n" + sample)
+            self.assertNotIn(sample, str(err.exception))
+            self.assertNotRegex(str(err.exception), "hunter2|abcdef")
+        for text in ("密码重置流程怎么设计", "密码是否需要定期更换", "password is required",
+                     "密码是必填项吗", "口令是交接和沉淀两种", "这个口令是什么意思",
+                     "密码是不是要加密存储", "密码是用户自己设置的",
+                     "password is not stored in plain text", "password is optional",
+                     "password is hashed with bcrypt", "def login(token: str) -> None:",
+                     "token: Optional[str] = None", "本项目两个口令：沉淀、交接",
+                     "access token 的有效期取多久", "postgres://localhost/db"):
+            self.assertTrue(d.confirm("claude", "三方讨论", text))
+
     def test_senders_and_invitations(self):
         for role, default in (("codex","claude"), ("claude","codex"), ("antigravity","codex")):
             self.assertEqual(d.targets(role,"你们讨论一下"), (default,))
@@ -226,6 +251,14 @@ class Discussion(unittest.TestCase):
                     self.assertIn('offline-'+receiver,out)
                     self.assertEqual(out,sp([*cmd,sender,'--show',out.splitlines()[0]],main))
             host = [*cmd, "codex", "--role", "00"]
+            before = set((box / "rounds").iterdir())
+            with self.assertRaises(subprocess.CalledProcessError) as blocked:
+                sp([*host, "--invite", "claude", "--topic", "长文", "--send"], other,
+                   "\npassword is hunter2")
+            self.assertIn("第 2 行", blocked.exception.stderr)
+            self.assertNotIn("hunter2", blocked.exception.stderr)
+            self.assertEqual(set((box / "rounds").iterdir()), before)
+            self.assertFalse((box / "topics").exists())
             text = "中文代码 print(42) 🧪\n"*5000 + "END"
             long_cmd = [*host, "--invite", "claude", "--topic", "长文", "--send"]
             result = sp(long_cmd, other, "BEGIN"+text)
