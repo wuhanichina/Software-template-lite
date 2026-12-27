@@ -84,6 +84,21 @@ class Milestone(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exhausted"):
             claim()
 
+    def test_failed_review_does_not_echo_or_resend(self):
+        box = m.discuss.location()
+        box.mkdir(parents=True)
+        (box / "provider.py").write_text(
+            "from pathlib import Path\n"
+            "with Path('calls').open('a') as f: f.write('x')\n"
+            "raise SystemExit(1)\n", encoding="utf8")
+        for _ in range(2):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                with self.assertRaisesRegex(ValueError, "PENDING"):
+                    m.review("M2", "codex", ["codex"], "HEAD", "main", "private-material")
+            self.assertNotIn("private-material", out.getvalue())
+            self.assertIn("review=", out.getvalue())
+        self.assertEqual((box / "calls").read_text(), "x")
+
     def test_review(self):
         box = m.discuss.location()
         box.mkdir(parents=True)
@@ -97,6 +112,7 @@ class Milestone(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 m.review("M1", "codex", devs, "HEAD", "main", "sample")
             self.assertIn("one review", out.getvalue())
+            self.assertNotIn("sample", out.getvalue())
         with self.assertRaisesRegex(ValueError, "no independent"):
             request(["claude", "antigravity"])
         os.environ["CI"] = "true"

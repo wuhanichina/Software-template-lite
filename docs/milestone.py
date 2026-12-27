@@ -121,10 +121,20 @@ def review(milestone, host, developers, candidate, target, material):
     check_refs(target, candidate, (base, tip))
     result, ok = discuss.exchange(box, host, peers, question, base, question,
                                   topic=f"milestone-review/{milestone}/{tip}")
-    print(result)
+    uid = result.splitlines()[0].split()[0]
+    print(f"review={uid} peer={peer}")
     check_refs(target, candidate, (base, tip))
     if not ok:
         raise ValueError("PENDING: review incomplete. Do not resend automatically.")
+    # The discussion transcript also contains the full input. Only display the verified reply.
+    record = box / "rounds" / uid
+    receipt = json.loads((record / (peer + ".json")).read_text("utf8"))
+    body = (record / (peer + ".md")).read_text("utf8")
+    if hashlib.sha256(body.encode()).hexdigest() != receipt["sha256"]:
+        raise ValueError("PENDING: stored review changed.")
+    if receipt.get("warning"):
+        print("Verify subscription usage before the next call.")
+    print(body)
     print("RECEIVED: 00 must assess findings before release.")
 
 
