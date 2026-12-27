@@ -10,9 +10,7 @@ Version: 2026.12.27
 
 **We want one person with a long-term idea to be able to lead a team of AI assistants that can design, build and challenge its own work.**
 
-Start with a small change. Rename a document, save it and open it again. Did the paragraphs keep their order and formatting? What happens if you cancel instead? Give one assistant the task and ask another to try these [three cases](docs/acceptance.md) independently.
-
-Months later, a newcomer should be able to explain the original choice, reproduce the result and pick up the next question.
+The project keeps design decisions, candidate versions and test results together so a new contributor can understand earlier choices, reproduce the results and continue the work.
 
 You’ll start with Markdown files and empty `src/` and `tests/` directories. Choose your own language, framework, and build tools. There’s no app to run yet.
 
@@ -20,29 +18,25 @@ You’ll start with Markdown files and empty `src/` and `tests/` directories. Ch
 
 [Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. If you copy a local folder, leave out `.git/` and `.local/peers/` so the new project starts with its own history. For an existing project, bring over just the files you need and merge any overlapping instructions.
 
-The project notes are in Chinese. You can write your own in English. If you use an AI assistant, open a design chat and try this prompt:
-
-> Help me design a word counter for writers. Read AGENTS.md and work with me in English. Ask what should count as a word. Once we agree, update VISION.md, docs/acceptance.md, and STATUS.md in English. Wait for my go-ahead before writing code.
+Start a design conversation in your preferred language. Agree on the goal, scope and acceptance criteria before implementation.
 
 **Already have local commits?** Create an empty repository to preserve your history and tags. Use a normal Git push first. If only the GitHub connector can write to a new private repository, see the [import guide (Chinese)](github-import/README.md). Run `python github-import/prepare.py OWNER/REPO ../git-import-output v0.1.0 v0.2.0` with your own tag names to prepare files locally. This command does not upload anything. Verify the remote branch and tag object IDs after import.
 
 ### What to put in each file
 
-You can also edit these files yourself. Replace the sample text with your own decisions.
-
-| File | Example for a word counter |
+| File | Purpose |
 | --- | --- |
-| [VISION.md](VISION.md) | Writers should be able to check length without interrupting their work. Keep their text intact, even when a counting rule changes. |
-| [docs/acceptance.md](docs/acceptance.md) | Count groups of characters separated by whitespace. “Hello world” counts as two words, even with extra spaces. Clearing the text resets the count to zero. |
-| [STATUS.md](STATUS.md) | The counting rule is agreed. Next, build a text box with a live count. File import can wait. |
+| [VISION.md](VISION.md) | Long-term ambition, design choices and open questions. |
+| [docs/acceptance.md](docs/acceptance.md) | Observable outcomes, existing behavior to preserve and edge cases. |
+| [STATUS.md](STATUS.md) | Current version, progress and next steps for each role. |
 
 **You’re ready to build** when someone opening the repository can tell who the feature is for, how to check it, and what to do next. Commit those decisions so every chat starts from the same version.
 
 ### Keep the design charter current
 
-Open [VISION.md](VISION.md) with a scene that shows a first-time reader what you hope to make possible. What could someone do in a few years that they struggle to do today? Expand it as you learn why the project matters, who it serves, and which ideas guide the design. Walk through one end-to-end task to show how the parts fit together. Explain what takes priority when goals conflict and which questions are still open. There is no page limit.
+Open [VISION.md](VISION.md) with the change you want to make and why it matters. Explain how the parts fit together, what takes priority when goals conflict and how far the project has come.
 
-Distinguish agreed principles, long-term ambitions and assumptions to test. For example, a writer may eventually want to compare drafts. That goal can guide a choice between equally practical designs. It does not commit the team to storing drafts in the first release.
+Distinguish agreed principles, long-term ambitions and assumptions to test.
 
 ## One project, three conversations
 
@@ -50,7 +44,7 @@ With one assistant, use separate sessions for the three roles. Prefer a reviewer
 
 - **00 · Design** — Maintain the charter. At major milestones, check whether small exceptions have added up to a change in what users can do. Propose revisions for the owner to approve and record major changes in [decision records](docs/adr/README.md).
 - **01 · Implementation** — Build and test only the agreed scope. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
-- **02 · Independent review** — Try the candidate in a clean checkout. Paste text with tabs and line breaks. Record what happened before reading the developer’s assessment. Judge the release against agreed behavior and tests. Report any divergence from the charter separately.
+- **02 · Independent review** — Try the candidate in a clean checkout. Record what happened before reading the developer’s assessment. Judge the release against agreed behavior and tests. Report any divergence from the charter separately.
 
 Send defects back to 01. If the expected behavior is unclear, return to 00. After the first working build, replace this introduction with your setup, run, and test commands. Record the template version and commit for future updates.
 
