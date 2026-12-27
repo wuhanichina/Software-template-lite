@@ -52,6 +52,21 @@ Send defects back to 01. If the expected behavior is unclear, return to 00. Afte
 
 For a usability check, give a first-time tester the app and a task without telling them which controls to use. Keep their feedback separate from the test results.
 
+## Default milestone checks
+
+The three roles run [milestone checks](docs/milestone.md) as part of their normal work. No background service is required. Role 01 tests the combined result in a disposable Git clone and fixes reproducible defects within the agreed scope. Role 02 independently verifies each revised candidate. Role 00 checks version history, compatibility, regressions, data, documentation, maintainability and product direction. If the target advances, refresh it and repeat affected checks. After delivery, verify the actual tree and run a smoke test.
+
+For major releases or changes to architecture, shared interfaces, permissions, data formats or recovery, local role 00 invites one AI that did not participate in development. Supply the complete developer list and approved neutral material. The reviewer examines architecture, compatibility and potential defects. A paused or unavailable reviewer leaves the review pending. Cloud workers hand this step back to local 00.
+
+~~~sh
+python -B docs/milestone.py check --target origin/main --candidate feature/save -- python -m unittest discover -s tests
+python -B docs/milestone.py repair M3 --issue save-title --candidate feature/save
+python -B docs/milestone.py review M3 --target origin/main --candidate feature/save --host codex --developers codex claude < review.txt
+python -B docs/milestone.py smoke --candidate origin/main --tree TREE_ID -- python tests/smoke.py
+~~~
+
+Use trusted project commands and refreshed Git refs. Record each repair before starting. Stop after two attempts per issue or sooner if the approved budget runs out, a new failure appears, or the expected behavior is unclear. Keep the accepted tree ID for the smoke test. The review command sends the supplied text to one eligible peer. Publishing still requires the project's usual authorization.
+
 ## Optional automation
 
 **[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.

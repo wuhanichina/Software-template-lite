@@ -13,6 +13,11 @@ import discuss as d
 import bind_peers as binder
 
 
+def environment(**changes):
+    # Restoring an empty environment variable in Windows can remove Git config values.
+    return patch.object(os, "environ", dict(os.environ, **changes))
+
+
 class Discussion(unittest.TestCase):
     def test_senders_and_invitations(self):
         for role, default in (("codex","claude"), ("claude","codex"), ("antigravity","codex")):
@@ -27,7 +32,7 @@ class Discussion(unittest.TestCase):
         self.assertEqual(d.targets("codex", "找claude审查一下"), ("claude",))
         self.assertEqual(d.targets("codex", "让 Gemini 4 也来看看"), ("antigravity",))
         self.assertEqual(d.targets("claude", "请 Antigravity 参与讨论"), ("antigravity",))
-        with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+        with environment(STUDIO_DISCUSSION_ACTIVE="1"):
             with self.assertRaises(ValueError):
                 d.confirm("codex","三方讨论","loop")
         with self.assertRaises(ValueError):
@@ -47,7 +52,7 @@ class Discussion(unittest.TestCase):
                 d.confirm("codex", "", "x", role="00", invite=invite)
         with self.assertRaises(ValueError):
             d.confirm("codex", "三方讨论", "x", role="02")
-        with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+        with environment(STUDIO_DISCUSSION_ACTIVE="1"):
             with self.assertRaises(ValueError):
                 d.confirm("codex", "", "x", role="00", invite="claude")
 
@@ -55,7 +60,7 @@ class Discussion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
             box = home / "project/.local/peers"
-            with patch.dict(os.environ, HOME=str(home), USERPROFILE=str(home)):
+            with environment(HOME=str(home), USERPROFILE=str(home)):
                 shared = d.shared_provider()
                 self.assertTrue(shared.is_relative_to(home))
                 self.assertFalse(d.configured(d.prepare(box, "00")))
@@ -65,7 +70,7 @@ class Discussion(unittest.TestCase):
                 for role in ("01", "02", "experience"):
                     d.prepare(box, role)
                     self.assertFalse(box.exists())
-                with patch.dict(os.environ, STUDIO_DISCUSSION_ACTIVE="1"):
+                with environment(STUDIO_DISCUSSION_ACTIVE="1"):
                     d.prepare(box, "00")
                     self.assertFalse(box.exists())
                 self.assertTrue(d.configured(d.prepare(box, "00"), d.PEERS))
@@ -90,7 +95,7 @@ class Discussion(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp).resolve()
             env = {'USERPROFILE': str(home), 'HOME': str(home)}
-            with patch.dict(os.environ, env):
+            with environment(**env):
                 shared = d.shared_provider()
                 self.assertTrue(shared.is_relative_to(home))
                 shared.parent.mkdir(parents=True)
@@ -152,7 +157,7 @@ class Discussion(unittest.TestCase):
                 (box/"peer-settings.json").write_text(json.dumps(value), encoding="utf8")
                 with self.assertRaises(ValueError):
                     d.project_peers(box)
-            with patch.dict(os.environ,GIT_DIR=tmp):
+            with environment(GIT_DIR=tmp):
                 with self.assertRaises(ValueError):
                     d.location()
 
