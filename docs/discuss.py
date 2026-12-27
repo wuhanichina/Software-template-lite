@@ -23,7 +23,7 @@ def targets(sender, trigger):
         return ()
     head = r"(?:请|让|先|那就|现在|你|去|我想|我希望|帮我|麻烦|再|也)*"
     end = r"(?:一下|下|吧|好吗|可以吗|呢|这个方案|这个问题)?"
-    if re.fullmatch(head + r"(?:你们)?三方(?:一起)?讨论(?:一下)?(?:吧)?", q):
+    if re.fullmatch(head + r"(?:你们)?三方(?:一起)?(?:讨论|检查|审查)(?:一下)?(?:吧)?", q):
         return tuple(x for x in PEERS if x != sender)
     if re.fullmatch(head + r"你们(?:俩)?(?:先|再|一起)?讨论一下(?:吧)?", q):
         return (DEFAULT[sender],)
@@ -195,6 +195,9 @@ def exchange(box, sender, peers, question, baseline, prompt, run=call, *, topic=
             data = run(box / "provider.py", peer, prompt)
             body = data["answer"].strip().replace("\r\n", "\n").replace("\r", "\n")
             record.update(status="ok", model=data.get("model"), sha256=hashlib.sha256(body.encode()).hexdigest())
+            for field in ("requested_effort", "model_source"):
+                if isinstance(data.get(field), str):
+                    record[field] = data[field]
             if data.get("warning"):
                 record["warning"] = True
             publish(thread / (peer + ".md"), body)

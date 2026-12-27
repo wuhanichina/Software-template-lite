@@ -2,6 +2,8 @@
 
 适合在一项重要取舍上听取独立意见。Codex、Claude、Antigravity 是三个可选客户端，00、01、02 仍按项目约定负责设计、执行和验收。新项目只用一个客户端也能正常工作。
 
+本机工程同行讨论和重要里程碑审查选用各系列当前可用的最新高档模型，默认 High 推理，最低 Medium。按客户端目录核实型号和支持的档位。型号和推理档位由适配器选择，接入方须核对适配器能力，`configured` 只表示本地入口和配置就绪。无法满足要求时保留待审，不自动换用较低档模型或额外付费。回执区分请求的推理档位与客户端报告的实际型号。
+
 ## 00 自主讨论
 
 本机 00 启动时自动检测共享适配器。新项目有适配器就默认启用自主讨论，没有就独立推进，无需逐项目配置。01 仅响应负责人明确邀请。02、盲评、体验官、云端任务和受邀方不发起讨论。
@@ -17,7 +19,7 @@
 
 例如，增加“暂停”按钮时，若任务重启后可能重复执行，值得邀请同行评议。只改按钮颜色通常自行处理。判断时考虑选错的代价和早期探索的价值。
 
-首轮先独立思考，发给各方同样的问题，隐去自己的倾向。第二轮只问能区分方案的具体案例。已有充分依据、没有新反例、需要实验或负责人取舍时立即结束。事实分歧查证，产品取舍交负责人，不按票数决定。00 在原窗口说明哪些意见改变了建议，重要分歧保留理由。将反例转为[验收用例](codex-dialogues.md)，初判后再提供讨论过程。
+首轮先独立思考，发给各方同样的问题，隐去自己的倾向。第二轮只问能区分方案的具体案例。已有充分依据、没有新反例、需要实验或负责人取舍时立即结束。事实分歧查证，产品取舍交负责人，不按票数决定。00 在原窗口说明哪些意见改变了建议，重要分歧保留理由。将反例转为[验收用例](acceptance.md)，初判后再提供讨论过程。
 
 ## 重要里程碑
 
@@ -32,7 +34,7 @@
 | “你们讨论一下” | Codex 请 Claude，Claude 请 Codex，Antigravity 请 Codex |
 | “请 Gemini 4 复核” | 仅 Antigravity。Gemini、Gemini 4 与 Antigravity 指同一方 |
 | “听听 Claude 的意见” | 仅 Claude |
-| “三方讨论” | 当前发起方分别邀请另外两方各一次 |
+| “三方讨论”“你们三方检查一下” | 当前发起方分别邀请另外两方各一次 |
 | “Claude 上次怎么说”“不要问另一方” | 查旧意见或直接回答，不消耗新的同行额度 |
 
 ## 项目里的操作
@@ -67,10 +69,10 @@ python -B docs/discuss.py antigravity --trigger "三方讨论" "一次对照试�
 
 00 首次检查状态或首次发送时，脚本在主工作树的 `.local/peers/` 内自动生成入口和独立的 `peer-settings.json`。检测过程不调用模型。没有安装时不写入配置，下次启动重新检测。已有入口和设置优先，保留暂停状态。有旧讨论记录但入口已移除时，不自动恢复。
 
-默认设置如下，仅在需要更改时编辑。仅使用 Codex 与 Claude 时，去掉 `antigravity` 和 `gemini_model`。型号应选本机适配器支持的值。
+新项目默认使用 `latest-high`，由共享适配器在调用时按客户端目录选择受支持的最新高档型号。当前策略为 Codex 选择最新可用的 GPT Astra，Claude 使用最新 Opus 别名，Gemini 选择最新可用的 Neon High。新一代采用不同系列名时，由 00 先核对目录与系列定位。固定型号只作项目偏好，不能绕过最低要求。仅使用 Codex 与 Claude 时，去掉 `antigravity` 和 `gemini_model`。型号应选本机适配器支持的值。
 
 ~~~json
-{"peers":["codex","claude","antigravity"],"gemini_model":"gemini-4-carbon-medium"}
+{"peers":["codex","claude","antigravity"],"gemini_model":"latest-high"}
 ~~~
 
 需要恢复已移除的入口时，在保留设置的前提下从任一关联工作树运行以下命令。
@@ -100,7 +102,7 @@ Use Python 3.10+ and a shared Git main branch. Install the approved adapter once
 
 At startup, local role 00 runs `python -B docs/discuss.py codex --role 00 --status` with the current client name. In a new project, the first check or send automatically creates the local launcher and settings if the shared adapter exists. The check makes no model call. Without an adapter, continue with one assistant. Existing settings and pauses take precedence.
 
-The defaults enable Codex, Claude and Antigravity with `gemini-4-carbon-medium`. To change them, edit `.local/peers/peer-settings.json` in the primary worktree. For example, `{"peers":["codex","claude"]}` enables only two clients. If an entry was removed from a project with previous discussions, restore it with `python -B docs/bind_peers.py`. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
+Use the latest available high-end model in each family for engineering consultations and milestone reviews. Request high reasoning by default and require at least medium. Keep a review pending if no eligible model is available. Distinguish requested settings from client-reported values. The defaults enable Codex, Claude and Antigravity. The shared adapter resolves `latest-high` against the current client catalog. Check the high-end family again if the provider changes its naming scheme. To change them, edit `.local/peers/peer-settings.json` in the primary worktree. For example, `{"peers":["codex","claude"]}` enables only two clients. If an entry was removed from a project with previous discussions, restore it with `python -B docs/bind_peers.py`. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
 
 The shared adapter runs from the project's ignored `.local/peers/` directory. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 

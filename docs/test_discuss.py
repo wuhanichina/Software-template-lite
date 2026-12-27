@@ -23,6 +23,7 @@ class Discussion(unittest.TestCase):
         for role, default in (("codex","claude"), ("claude","codex"), ("antigravity","codex")):
             self.assertEqual(d.targets(role,"你们讨论一下"), (default,))
             others = set(d.PEERS) - {role}
+            self.assertEqual(set(d.targets(role, "你们三方检查一下")), others)
             self.assertEqual(set(d.targets(role,"三方讨论")),others)
             for peer in others:
                 self.assertEqual(d.targets(role, "请 " + peer + " 复核"), (peer,))
@@ -75,6 +76,7 @@ class Discussion(unittest.TestCase):
                     self.assertFalse(box.exists())
                 self.assertTrue(d.configured(d.prepare(box, "00"), d.PEERS))
                 self.assertEqual(d.project_peers(box), list(d.PEERS))
+                self.assertEqual(json.loads((box / "peer-settings.json").read_text("utf8"))["gemini_model"], "latest-high")
                 self.assertFalse((box / "rounds").exists())
                 custom = home / "custom/.local/peers"
                 custom.mkdir(parents=True)

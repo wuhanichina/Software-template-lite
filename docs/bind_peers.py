@@ -46,7 +46,7 @@ def auto_bind(box):
     box.mkdir(parents=True, exist_ok=True)
     settings = box / "peer-settings.json"
     if not settings.exists():
-        defaults = {"peers": list(PEERS), "gemini_model": "gemini-4-carbon-medium"}
+        defaults = {"peers": list(PEERS), "gemini_model": "latest-high"}
         try:
             with settings.open("x", encoding="utf8") as f:
                 json.dump(defaults, f, indent=2)

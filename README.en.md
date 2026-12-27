@@ -42,7 +42,7 @@ Distinguish agreed principles, long-term ambitions and assumptions to test. For 
 
 ## One project, three conversations
 
-You can use the same assistant for all three roles. Keep the design chat as **00** and open a fresh chat for each of the other two. Give each chat the agreed files.
+With one assistant, use separate sessions for the three roles. Prefer a reviewer who did not implement or repair the candidate. If all available assistants contributed code, use a fresh session and disclose their involvement. An important milestone still needs an additional reviewer who did not develop the candidate. Keep the design chat as **00** and open a fresh chat for each of the other two. Give each chat the agreed files.
 
 - **00 · Design** — Maintain the charter. At major milestones, check whether small exceptions have added up to a change in what users can do. Propose revisions for the owner to approve and record major changes in [decision records](docs/adr/README.md).
 - **01 · Implementation** — Build and test only the agreed scope. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
@@ -56,16 +56,16 @@ For a usability check, give a first-time tester the app and a task without telli
 
 The three roles run [milestone checks](docs/milestone.md) as part of their normal work. No background service is required. Role 01 tests the combined result in a disposable Git clone and fixes reproducible defects within the agreed scope. Role 02 independently verifies each revised candidate. Role 00 checks version history, compatibility, regressions, data, documentation, maintainability and product direction. If the target advances, refresh it and repeat affected checks. After delivery, verify the actual tree and run a smoke test.
 
-For major releases or changes to architecture, shared interfaces, permissions, data formats or recovery, local role 00 invites one AI that did not participate in development. Supply the complete developer list and approved neutral material. The reviewer examines architecture, compatibility and potential defects. A paused or unavailable reviewer leaves the review pending. Cloud workers hand this step back to local 00.
+For engineering discussions and milestone reviews, use the latest available high-end model in each family with high reasoning by default and at least medium. For major releases or changes to architecture, shared interfaces, permissions, data formats or recovery, local role 00 invites one AI that did not participate in development. Supply the complete developer list and approved neutral material. The reviewer examines architecture, compatibility and potential defects. A paused or unavailable reviewer leaves the review pending. Continue other checks and refer the gap to the owner before merging or releasing. Cloud workers hand this step back to local 00.
 
 ~~~sh
 python -B docs/milestone.py check --target origin/main --candidate feature/save -- python -m unittest discover -s tests
 python -B docs/milestone.py repair M3 --issue save-title --candidate feature/save
 python -B docs/milestone.py review M3 --target origin/main --candidate feature/save --host codex --developers codex claude < review.txt
-python -B docs/milestone.py smoke --candidate origin/main --tree TREE_ID -- python tests/smoke.py
+python -B docs/milestone.py smoke --candidate RELEASE_SHA --tree TREE_ID -- python tests/smoke.py
 ~~~
 
-Use trusted project commands and refreshed Git refs. Record each repair before starting. Stop after two attempts per issue or sooner if the approved budget runs out, a new failure appears, or the expected behavior is unclear. Keep the accepted tree ID for the smoke test. The review command sends the supplied text to one eligible peer. Publishing still requires the project's usual authorization.
+Use trusted project commands and refreshed Git refs. Record each repair before starting. Stop after two attempts per issue or sooner if the approved budget runs out, a new failure appears, or the expected behavior is unclear. Keep developer assessments and repair history out of shared status until role 02 records an initial verdict. For the smoke test, use the exact delivered commit as RELEASE_SHA and the accepted file tree as TREE_ID. If the tree differs, investigate and verify the changed scope before updating the accepted ID. The review command sends the supplied text to one eligible peer. Publishing still requires the project's usual authorization.
 
 ## Optional automation
 
