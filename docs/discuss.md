@@ -105,3 +105,9 @@ Use the latest available high-end model in each family for engineering consultat
 The shared adapter runs from the project's ignored `.local/peers/` directory. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 
 Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.
+
+## 2026.12.27　同行调用故障恢复
+
+仅在负责人明确授权后，由本机 00 用原命令、原输入、原角色和原版本追加 `--retry-unavailable 原编号`。适用于单一受邀者的主题讨论和独立审查。先查原记录与在途进程，完成、尚在执行、暂停或版本改变时均不重发。每个编号最多人工恢复一次，保留原回执。普通调用仍只回读已有记录。没有独立审查意见时保留待审。
+
+Gemini 外层等待 1200 秒。新版共享适配器区分启动、首段、正文停滞与总时限，超时分别为 120、420、210 和 900 秒，前后核验另计。回执记录阶段秒数和分类原因，不记录原始报错或凭据。其他客户端沿用原等待时间。

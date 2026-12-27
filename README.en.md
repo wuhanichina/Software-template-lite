@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.27
+Version: 2026.12.27.1
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -66,6 +66,8 @@ python -B docs/milestone.py smoke --candidate RELEASE_SHA --tree TREE_ID -- pyth
 Use trusted project commands and refreshed Git refs. Record each repair before starting. Stop after two attempts per issue or sooner if the approved budget runs out, a new failure appears, or the expected behavior is unclear. Keep developer assessments and repair history out of shared status until role 02 records an initial verdict. For the smoke test, use the exact delivered commit as RELEASE_SHA and the accepted file tree as TREE_ID. If the tree differs, investigate and verify the changed scope before updating the accepted ID. The review command sends the supplied text to one eligible peer. Publishing still requires the project's usual authorization.
 
 ## Optional automation
+
+Failed local reviews report a reason and elapsed time. With explicit owner approval, rerun the same single-reviewer command and input with `--retry-unavailable ID` once. The previous receipt is retained. Active and answered requests are never retried.
 
 **[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 

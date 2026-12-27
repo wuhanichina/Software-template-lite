@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.27
+Version: 2026.12.27.1
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -35,6 +35,8 @@ Version: 2026.12.27
 母版每次修改都同步更新页首 Version、下方记录与相关引用，一同提交。保留最近 10 个日期版本，同日合并。
 
 ### 版本更新记录
+
+- 2026.12.27.1 [本机同行调用](docs/discuss.md)记录失败阶段与耗时。经负责人明确授权，可按相同编号恢复一次未取得回复的单人审查，保留首次回执。
 
 - 2026.12.27 首页、设计纲领和协作说明精简举例，直接说明项目目标、进展和有待解决的问题。工程同行讨论和里程碑审查使用各系列最新高档模型，默认 High 推理，最低 Medium。明确初判前材料范围、换版复验责任和交付提交的核对方法。默认启用[里程碑检查与排错](docs/milestone.md)，增加隔离试合并、修复次数登记、独立审查与交付后验证。重要里程碑由 00 邀请一位未参与开发的 AI。将 [VISION.md](VISION.md) 升级为长期维护的产品总体构想与设计纲领。保留简短摘要，取消正文页数限制。00 在重要里程碑回顾累积的例外，区分长期构想、已确认原则和待验证假设。开发与验收仍按负责人确认的范围进行。
 
