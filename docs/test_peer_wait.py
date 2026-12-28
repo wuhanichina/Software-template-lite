@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 import unittest
-from peer_wait import route
+from peer_wait import route, wait_all
 
 class Inbox(unittest.TestCase):
     def test_flow(self):
@@ -20,5 +20,42 @@ class Inbox(unittest.TestCase):
             run("ack")
             self.assertEqual(run("status"),"ack")
             with self.assertRaises(FileExistsError):run("request","again")
+
+    def test_other_turn_does_not_complete_pending_request(self):
+        with TemporaryDirectory() as tmp:
+            box = Path(tmp).resolve()
+            def run(mid, op, value=None, timeout=1):
+                return route(box, op, "same-thread-v1", mid, value, timeout)
+
+            a, b = "AS-REVERSE-48Q", "BR-9041"
+            run(a, "request", "first")
+            run(b, "request", "second")
+            run(b, "claim")
+            run(b, "reply", "answer B")
+            run(b, "ack")
+            self.assertEqual(run(a, "status"), "request")
+            self.assertEqual(run(a, "claim"), "first")
+            with self.assertRaises(TimeoutError):
+                run(a, "wait", timeout=0)
+            self.assertEqual(run(a, "status"), "claim")
+            with self.assertRaises(FileExistsError):
+                run(a, "claim")
+            run(a, "reply", "answer A")
+            self.assertIn("answer A", run(a, "wait"))
+            run(a, "ack")
+            self.assertEqual(run(b, "status"), "ack")
+
+    def test_late_batch_recovery(self):
+        with TemporaryDirectory() as tmp:
+            box = Path(tmp).resolve()
+            for mid in ("A", "B"):
+                route(box, "request", "session", mid, mid)
+                route(box, "claim", "session", mid)
+            route(box, "reply", "session", "B", "second")
+            with self.assertRaisesRegex(TimeoutError, "Pending IDs: A$"):
+                wait_all(box, "session", ["A", "B"], 0)
+            route(box, "reply", "session", "A", "first")
+            self.assertEqual(wait_all(box, "session", ["A", "B", "A"], 1),
+                             {"A":"first", "B":"second"})
 
 if __name__=="__main__":unittest.main()

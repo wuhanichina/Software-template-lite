@@ -65,16 +65,45 @@ def route(box, op, binding, mid, value=None, timeout=240):
     raise TimeoutError("Pending. Check status before any retry.")
 
 
+def wait_all(box, binding, ids, timeout):
+    """Keep late replies on disk and return only when every distinct ID is accounted for."""
+    pending = dict.fromkeys(ids)
+    replies = {}
+    end = time.monotonic() + timeout
+    while pending:
+        for mid in list(pending):
+            phase = route(box, "status", binding, mid)
+            if phase == "ack":
+                del pending[mid]
+            elif phase == "reply":
+                result = route(box, "wait", binding, mid, timeout=1)
+                if result != "already acknowledged":
+                    replies[mid] = json.loads(result)["data"]
+                del pending[mid]
+        if pending:
+            if time.monotonic() >= end:
+                raise TimeoutError("Pending IDs: " + ", ".join(pending))
+            time.sleep(1)
+    return replies
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("action",choices=["request","claim","reply","wait","ack","status"])
     p.add_argument("binding")
     p.add_argument("mid")
     p.add_argument("--timeout",type=int,default=240)
+    p.add_argument("--also", nargs="+", help="Other IDs to wait for under the same binding")
     a=p.parse_args()
+    if a.also and a.action != "wait":
+        p.error("--also is only for wait")
     import discuss
     sys.stdout.reconfigure(encoding="utf8")
     try:
+        if a.also:
+            print(json.dumps(wait_all(discuss.location(), a.binding, [a.mid, *a.also], a.timeout),
+                             ensure_ascii=False))
+            sys.exit(0)
         print(route(discuss.location(),a.action,a.binding,a.mid,
                     sys.stdin.buffer.read().decode("utf8") if a.action in ("request","reply") else None,a.timeout))
     except (ValueError,OSError) as exc:
