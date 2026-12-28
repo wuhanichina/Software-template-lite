@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.27.1
+Version: 2026.12.28
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -66,6 +66,8 @@ python -B docs/milestone.py smoke --candidate RELEASE_SHA --tree TREE_ID -- pyth
 Use trusted project commands and refreshed Git refs. Record each repair before starting. Stop after two attempts per issue or sooner if the approved budget runs out, a new failure appears, or the expected behavior is unclear. Keep developer assessments and repair history out of shared status until role 02 records an initial verdict. For the smoke test, use the exact delivered commit as RELEASE_SHA and the accepted file tree as TREE_ID. If the tree differs, investigate and verify the changed scope before updating the accepted ID. The review command sends the supplied text to one eligible peer. Publishing still requires the project's usual authorization.
 
 ## Optional automation
+
+[Original-session delivery](docs/thinking/session-continuity.md) uses a bounded background wait and a host with permission to contact the exact thread. Run `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
 
 Failed local reviews report a reason and elapsed time. With explicit owner approval, rerun the same single-reviewer command and input with `--retry-unavailable ID` once. The previous receipt is retained. Active and answered requests are never retried.
 

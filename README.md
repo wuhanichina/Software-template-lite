@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.27.1
+Version: 2026.12.28
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -35,6 +35,8 @@ Version: 2026.12.27.1
 母版每次修改都同步更新页首 Version、下方记录与相关引用，一同提交。保留最近 10 个日期版本，同日合并。
 
 ### 版本更新记录
+
+- 2026.12.28 增加[原会话后台收件](docs/thinking/session-continuity.md)与一次性领取测试。接续已有工作和独立评议分别处理。
 
 - 2026.12.27.1 [本机同行调用](docs/discuss.md)记录失败阶段与耗时。经负责人明确授权，可按相同编号恢复一次未取得回复的单人审查，保留首次回执。
 
