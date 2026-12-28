@@ -138,12 +138,15 @@ CREDENTIALS = {
     "Slack 令牌": r"xox[baprs]-[\w-]+",
     "连接地址凭据": r"\b[a-z][\w+.-]*://[^/:\s@]*:[^/\s@]+@",
     "密钥": r"sk-[\w-]{10,}|AIza[\w-]{30,}",
-    "令牌": (r"bearer\s|ghp_|github_pat_|glpat-[\w-]{20,}|authorization\s*:\s*basic\s+\S+"
+    "令牌": (r"bearer\s|gh[pousr]_|github_pat_|glpat-[\w-]{20,}|authorization\s*:\s*basic\s+\S+"
            r"|eyJ[\w-]+\.[\w-]+\.[\w-]+"),
     "口令": r"(?:password|passwd|pwd|密码|口令)" + PROSE_VALUE,
     "明文密钥": r"(?:(?:client[_ -]?)?secret|api[_-]?key|密钥)" + PROSE_VALUE,
 }
 TYPE = r"(?:str|string|bytes|int|bool|Optional\[(?:str|bytes|int|bool)\])"
+# A standalone .env value may look like an attribute or an unquoted index.
+ENV_ACCESS = (r"^[ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z_0-9]*)="
+              r"\w+(?:\.\w+|\[-?\w+\])+[ \t]*\r?$")
 
 
 def code_value(value):
@@ -188,6 +191,10 @@ def check_credentials(text):
         match = re.search(pattern, text, re.I | re.M)
         if match:
             reject(category, match)
+    for match in re.finditer(ENV_ACCESS, text, re.M):
+        for category, field in FIELD.items():
+            if re.search(field, match[1], re.I):
+                reject(category, match)
     for category, field in FIELD.items():
         pattern = rf"""(?:{field})["']?\s*([:=：])\s*"""
         for match in re.finditer(pattern, text, re.I):
