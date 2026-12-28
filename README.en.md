@@ -67,9 +67,15 @@ Use trusted project commands and refreshed Git refs. Record each repair before s
 
 ## Optional automation
 
-[Original-session delivery](docs/thinking/session-continuity.md) uses a renewable background watch per message and a host with permission to contact the exact thread. The [queue adapter](docs/peer_host.js) resumes on idle and matches each reply to its own turn. With the [Codex endpoint](docs/peer_codex.js) attached, the host can notify an idle sender once about unacknowledged replies. Run `node --test docs/test_peer_queue.js` and `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
+[Original-session delivery](docs/thinking/session-continuity.md) uses a [supervised background task](docs/peer_claude.py) per Claude request and a host with permission to contact the exact thread. The [queue adapter](docs/peer_host.js) resumes on idle and matches each reply to its own turn. With the [Codex endpoint](docs/peer_codex.js) attached, the host can notify an idle sender and reconcile its receipt. A confirmed failed notification permits one replacement. The [worker supervisor](docs/peer_supervisor.js) can restart a worker with a trusted host factory. Run `node --test docs/test_peer_queue.js` and `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
 
-Failed local reviews report a reason and elapsed time. With explicit owner approval, rerun the same single-reviewer command and input with `--retry-unavailable ID` once. The previous receipt is retained. Active and answered requests are never retried.
+Discussions and milestone checks use local `main`, then `origin/HEAD`, then local `master`. For `check` and `review`, use `--target` to select another branch. On timeout or interruption, `check` and `smoke` stop the command and its child processes. Timeout messages include the limit in seconds.
+
+Milestone checks report file names and line numbers. Whitespace warnings allow tests to continue. Conflict markers and Git errors stop the check.
+
+Local discussions and reviews screen the original input for common credentials and report the category and line number. Remove credentials before sending. The filter can miss some formats.
+
+With explicit owner approval, repeat the original command and input with `--retry-unavailable ID` once after a failed reply or confirmed interruption. For two invitees, keep both names in the command. Only peers without a saved reply are contacted. Use `--show ID` to read a reply saved without a receipt. The review remains pending until verified. A retry may use quota twice. If the process lock is missing or inconclusive, check the original terminal, running processes and adapter logs. Active, uncertain and answered requests stay closed to retries.
 
 **[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
 

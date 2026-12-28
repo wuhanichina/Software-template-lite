@@ -177,7 +177,7 @@ test("idle lost before send and wake: retry only definite non-delivery",async()=
  try{
   fs.mkdirSync(dir,{recursive:true})
   fs.writeFileSync(path.join(dir,"request"),JSON.stringify({binding,value:"q"}))
-  await assert.rejects(start()(12),/ambiguous/)
+  assert.equal(await start()(12),"awaiting-ack")
   assert.equal(await start()(3),"awaiting-ack")
   assert.equal(sends,1)
   assert.equal(attempts,2)
@@ -206,4 +206,191 @@ test("transport timeout before and after dispatch recovers without replay",async
   assert.equal(sends,1)
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir,"turn"))).value,"recovered")
  }finally{fs.rmSync(box,{recursive:true,force:true})}
+})
+
+function sandbox(t){
+ const fs=require("node:fs"),path=require("node:path")
+ const box=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"peer-"))
+ t.after(()=>fs.rmSync(box,{recursive:true,force:true}))
+ const binding="r",sent=[],alerts=[]
+ const file=(mid,key)=>path.join(box,"live",mid,key)
+ function put(mid,key,value){
+   fs.mkdirSync(path.dirname(file(mid,key)),{recursive:true})
+   fs.writeFileSync(file(mid,key),JSON.stringify({binding,value}))
+ }
+ const transport={
+   binding:()=>binding,
+   async inspect(target,mid,turnId){
+     return {target,idle:true,reply:turnId?{mid,turnId,value:"answer"}:null}
+   },
+   async send(threadId,mid){sent.push(mid);return {threadId,turnId:mid+"-turn"}}
+ }
+ put("A","request","q")
+ const run=(ids=["A"],opts={})=>require("./peer_host.js")({
+   box,binding,target:"test",ids,transport,delay:1,rpcMs:50,wakeAfter:0,
+   report:m=>alerts.push(m),...opts})
+ return {box,file,put,run,sent,alerts,transport,fs}
+}
+
+test("claim survives pause before dispatch, restart sends once",async t=>{
+ const {run,transport,sent,box,fs,file}=sandbox(t)
+ const inspect=transport.inspect
+ let n=0
+ transport.inspect=async(...args)=>{
+  if(++n===3)fs.writeFileSync(box+"/paused","")
+  return inspect(...args)
+ }
+ assert.equal(await run()(1),"pending")
+ assert.ok(fs.existsSync(file("A","claim")))
+ assert.ok(!fs.existsSync(file("A","sending")))
+ fs.unlinkSync(box+"/paused")
+ assert.equal(await run()(3),"drained")
+ assert.deepEqual(sent,["A"])
+})
+
+test("a hanging receiver cannot starve new approved work or a valid sibling",async t=>{
+ const {run,put,sent,transport}=sandbox(t)
+ put("A","reply","a")
+ transport.receiver=()=>new Promise(()=>{})
+ transport.wake=()=>assert.fail()
+ let tick=0
+ const ids=()=>++tick===1?["A","missing"]:["A","missing","B"]
+ put("B","request","b")
+ await run(ids,{rpcMs:8})(4)
+ assert.deepEqual(sent,["B"])
+})
+
+test("wake failure before commit recovers, lost receipt is found by token",async t=>{
+ const {run,put,transport,file,fs}=sandbox(t)
+ put("A","reply","a")
+ let n=0,sends=0,expected
+ Object.assign(transport,{
+   stagedWake:true,receiver:async()=>({idle:true,binding:"r"}),
+   async wake(b,ids,commit,token){
+     if(!n++)throw Error("preflight")
+     assert.ok(commit())
+     expected=token;sends++;throw Error("ambiguous")
+   },
+   async lookupWake(token){assert.equal(token,expected);return {id:"seen"}}
+ })
+ await run()(1)
+ assert.ok(!fs.existsSync(file("A","wake")))
+ await run()(1)
+ await run()(2)
+ assert.equal(sends,1)
+ assert.equal(JSON.parse(fs.readFileSync(file("A","notification"))).value,"seen")
+})
+
+test("only a confirmed failed notification allows one replacement",async t=>{
+ const {run,put,transport}=sandbox(t)
+ put("A","reply","a")
+ let n=0
+ Object.assign(transport,{
+   receiver:async()=>({idle:true,binding:"r"}),
+   async wake(){return {binding:"r",id:String(++n)}},
+   async lookupWake(token,id){return {id,failed:true}}
+ })
+ await run()(5)
+ assert.equal(n,2)
+})
+
+test("Codex pages by turn, ignores quoted tags, recovers a final-only turn",async()=>{
+ const tools={async mcp__codex_app__read_thread({cursor}){
+   const turns=cursor?[{id:"old",status:"completed",items:[
+    {type:"agentMessage",phase:"final_answer",text:"[peer:A] answer"}]}]:
+    [{id:"other",status:"completed",items:[
+     {type:"userMessage",content:[{text:"[peer:B] quote [peer:A] here"}]}]}]
+   return {content:[{text:JSON.stringify({turns,page:cursor?{}:{nextCursor:"2"},
+     thread:{id:"t",status:{type:"idle"}}})}]}
+ }}
+ const {destination:d}=require("./peer_codex.js")({tools,threadId:"t",binding:"r",
+   currentBinding:()=>"r",approved:new Map([["A","q"]])})
+ assert.equal((await d.inspect("t","A",null,null,false)).received,false)
+ assert.equal((await d.inspect("t","A","old")).reply.value,"[peer:A] answer")
+ assert.equal((await d.inspect("t","A",null)).reply.turnId,"old")
+})
+
+test("timed out preflight cannot later commit or block a retry",async t=>{
+ const {run,transport,sent}=sandbox(t)
+ const send=transport.send
+ let stale
+ transport.staged=true
+ transport.send=async(target,mid,input,commit)=>{
+   if(!stale){stale=commit;return new Promise(()=>{})}
+   assert.ok(commit())
+   return send(target,mid)
+ }
+ await run()(1)
+ assert.equal(stale(),false)
+ assert.equal(await run()(2),"drained")
+ assert.deepEqual(sent,["A"])
+})
+
+test("worker exit holding lock after claim is supervised and reclaimed",async t=>{
+ const {box,file,fs}=sandbox(t)
+ const factory=box+"/factory.cjs"
+ fs.writeFileSync(factory,`
+ module.exports=()=>({
+   box:__dirname,binding:"r",target:"test",ids:["A"],delay:1,
+   transport:{
+     binding:()=>"r",
+     async inspect(target,mid,turnId){
+       const fs=require("node:fs")
+       if(fs.existsSync(__dirname+"/live/A/claim")&&!fs.existsSync(__dirname+"/once")){
+         fs.writeFileSync(__dirname+"/once","1")
+         process.exit(3)
+       }
+       return {target,idle:true,reply:turnId?{mid,turnId,value:"answer"}:null}
+     },
+     async send(threadId){return {threadId,turnId:"one"}}
+   }})
+ `)
+ const events=[]
+ await require("./peer_supervisor.js")(factory,{delay:5,signal:AbortSignal.timeout(5000),report:x=>events.push(x)})
+ assert.deepEqual(events,["peer worker restarting"])
+ assert.ok(fs.existsSync(file("A","reply")))
+})
+
+test("dynamic approval failures skip bad IDs and stop revoked work",async t=>{
+ const {run,put,sent,transport,alerts}=sandbox(t)
+ put("B","request","b")
+ let unavailable=true,revoked=false
+ const list=()=>{
+   if(unavailable){unavailable=false;throw Error("offline")}
+   return revoked?["../bad","B"]:["../bad","A","B"]
+ }
+ const inspect=transport.inspect
+ transport.inspect=async(...a)=>{revoked=true;return inspect(...a)}
+ await run(list)(5)
+ assert.deepEqual(sent,["B"])
+ assert.equal(alerts.filter(a=>a.startsWith("route ")).length,2)
+})
+
+test("completed without final is reconciled when final becomes visible",async t=>{
+ const {run,sent,transport}=sandbox(t)
+ const inspect=transport.inspect
+ let missing=true
+ transport.inspect=async(...a)=>{
+   if(a[2] && missing){missing=false;throw Object.assign(Error(),{code:"VERIFY_REPLY"})}
+   return inspect(...a)
+ }
+ assert.equal(await run()(4),"drained")
+ assert.deepEqual(sent,["A"])
+})
+
+test("hung connection holding a live handle is terminated and reconnected",async t=>{
+ const {box,fs}=sandbox(t)
+ const factory=box+"/connect.cjs"
+ fs.writeFileSync(factory,`
+ module.exports=()=>{
+   const fs=require("node:fs")
+   if(fs.existsSync(__dirname+"/once"))return null
+   fs.writeFileSync(__dirname+"/once","1")
+   setInterval(()=>{},5000)
+   return new Promise(()=>{})
+ }`)
+ const events=[]
+ await require("./peer_supervisor.js")(factory,{delay:1,connectMs:900,
+   signal:AbortSignal.timeout(5000),report:x=>events.push(x)})
+ assert.deepEqual(events,["peer connection timeout","peer worker restarting"])
 })

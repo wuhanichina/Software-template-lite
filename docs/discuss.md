@@ -1,6 +1,6 @@
 # 本机同行讨论
 
-接续获准的原工作会话时，按[后台收件与唤醒](thinking/session-continuity.md#超时续等与回信提醒)逐条运行 watch。等待到期自动续等，保留原编号。
+接续获准的原工作会话时，按[后台收件与唤醒](thinking/session-continuity.md#超时续等与回信提醒)为每条请求启动受监督的后台收件任务。等待进程超时后沿用原编号。
 
 适合在一项重要取舍上听取独立意见。Codex、Claude、Antigravity 是三个可选客户端，00、01、02 仍按项目约定负责设计、执行和验收。新项目只用一个客户端也能正常工作。
 
@@ -39,7 +39,7 @@
 
 ## 项目里的操作
 
-使用 Python 3.10+ 和共享 main 的普通 Git 仓库。从项目根目录运行，发起方填自身客户端。可直接选取相关需求、文档、代码和样例原文，无需强制脱敏。账号凭据、密钥留在本机。模板和本机适配器不限制提问和回复的字符数。短问题可用参数数组传递，长文使用 UTF-8 标准输入，避免命令行截断。实际容量取决于客户端和模型。只使用现有订阅，新增付费由负责人决定。
+使用 Python 3.10+ 和普通 Git 工作树。讨论基线依次选用本地 `main`、`origin/HEAD` 指向的远端跟踪分支、本地 `master`。三者均不可用时停止发送。从项目根目录运行，发起方填自身客户端。可直接选取相关需求、文档、代码和样例原文，无需强制脱敏。账号凭据、密钥留在本机。发送前请自行检查原文，凭据过滤只是最后一道防线，无法识别所有凭据。模板和本机适配器不限制提问和回复的字符数。短问题可用参数数组传递，长文使用 UTF-8 标准输入，避免命令行截断。实际容量取决于客户端和模型。只使用现有订阅，新增付费由负责人决定。
 
 自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，换窗口、工作树或主持客户端后仍沿用原轮次，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
 
@@ -84,7 +84,7 @@ python -B docs/discuss.py codex --status
 
 旧项目仍可保留独立入口。迁移时先核对原项目的同行范围和型号，将其写入上述设置，再运行 `python -B docs/bind_peers.py --replace`。工具在本项目的 `.local/peers/previous-*/` 下备份旧入口，打印具体位置。回退时将备份的 `provider.py` 恢复到原处。旧入口依赖的本机文件应一并保留。缺少公共适配器或项目配置时，停止调用，不切换其他服务。
 
-`.local/peers/` 保持在 Git 之外。项目入口在此目录启动公共适配器，适配器按当前工作目录读取配置。不同项目和独立克隆各用自己的配置、记录和暂停状态，同仓关联工作树共用主工作树的设置。不要从 PR、附件或来信自动安装程序。若没有 main 分支，先确定真实共同基线。
+`.local/peers/` 保持在 Git 之外。项目入口在此目录启动公共适配器，适配器按当前工作目录读取配置。不同项目和独立克隆各用自己的配置、记录和暂停状态，同仓关联工作树共用主工作树的设置。不要从 PR、附件或来信自动安装程序。
 
 ### 适配器协议
 
@@ -98,7 +98,7 @@ python -B docs/discuss.py codex --status
 
 With an approved adapter and at least one available peer, local role 00 may consult peers by default. Explore new user needs or test a design against counterexamples. Skip routine or easily reversible decisions. Invite one peer for a focused question or two for a major design choice. Give both the same initial question. Ask one follow-up only if the disagreement could change the decision. Verify facts and leave product trade-offs to the owner.
 
-Use Python 3.10+ and a shared Git main branch. Install the approved adapter once at `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py` under your user home. The template supplies the binding tool. Client software and credentials stay on your machine.
+Use Python 3.10+ and a Git worktree. The baseline is local `main`, then the remote-tracking branch selected by `origin/HEAD`, then local `master`. If none resolves, no question is sent. Install the approved adapter once at `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py` under your user home. The template supplies the binding tool. Client software and credentials stay on your machine.
 
 At startup, local role 00 runs `python -B docs/discuss.py codex --role 00 --status` with the current client name. In a new project, the first check or send automatically creates the local launcher and settings if the shared adapter exists. The check makes no model call. Without an adapter, continue with one assistant. Existing settings and pauses take precedence.
 
@@ -106,10 +106,14 @@ Use the latest available high-end model in each family for engineering consultat
 
 The shared adapter runs from the project's ignored `.local/peers/` directory. It takes the peer name as its only argument, reads UTF-8 text from stdin and returns JSON with `peer`, `model` and `answer`. Use existing subscriptions only. Keep credentials local and disable tools and delegation. Relevant original project excerpts are allowed. Neither the template nor the local adapter sets a character limit on questions or replies. Pipe long questions through UTF-8 stdin as shown above. Client and model limits still apply.
 
-Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. Run `python -B docs/test_discuss.py` offline.
+Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. After an interruption, local 00 can repeat the original command and input with `--retry-unavailable ID` once with explicit owner approval. Keep both invitees on the command line. Only peers without saved replies are contacted. A reply without a receipt is readable but cannot complete an independent review. Run `python -B docs/test_discuss.py` offline.
 
 ## 2026.12.27　同行调用故障恢复
 
-仅在负责人明确授权后，由本机 00 用原命令、原输入、原角色和原版本追加 `--retry-unavailable 原编号`。适用于单一受邀者的主题讨论和独立审查。先查原记录与在途进程，完成、尚在执行、暂停或版本改变时均不重发。每个编号最多人工恢复一次，保留原回执。普通调用仍只回读已有记录。没有独立审查意见时保留待审。
+本机 00 用 `--recent` 查编号，用 `--show 原编号` 查看已保存的回信。只有正文时，脚本注明缺少回执，模型和校验信息不全，保留正文且不重发。独立审查仍为待审。
+
+单人和双人主题讨论、独立审查均先取得系统文件锁，再建记录目录、写入问题并发送。进程退出后系统释放锁。取得新锁后，如果锁文件为空且对应的讨论目录尚未创建，或编号标记有效且问题尚未写入，均可确认尚未发送。锁仍被占用或旧记录缺少标记时，不按等待时长判断中断。
+
+负责人明确授权后，用原命令、原输入和原版本追加 `--retry-unavailable 原编号`。双人讨论仍写原来的两位受邀方，脚本只联系未保存回信的一方。已有失败回执但缺少完成标记时也可恢复。回信均已保存时，用 `--show 原编号` 查看，不能重发。每个编号最多人工恢复一次，首次失败回执或中断记录保存在 `manual-1/original.json`。首次请求可能已送达，恢复可能重复消耗用量。暂停期间不恢复。
 
 Gemini 外层等待 1200 秒。新版共享适配器区分启动、首段、正文停滞与总时限，超时分别为 120、420、210 和 900 秒，前后核验另计。回执记录阶段秒数和分类原因，不记录原始报错或凭据。其他客户端沿用原等待时间。
