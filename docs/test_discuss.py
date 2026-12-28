@@ -19,6 +19,24 @@ def environment(**changes):
 
 
 class Discussion(unittest.TestCase):
+    def test_github_tokens(self):
+        for kind in ("p", "o", "u", "s", "r"):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "令牌"):
+                d.check_credentials("gh" + kind + "_" + "x" * 36)
+
+    def test_env_access_values(self):
+        for sample in ("password=hunter2.xyz", "password=Tr0ub4dor[3]",
+                       "  export DB_PASSWORD=hunter2.xyz", "SECRET_BACKUP=abc[3]",
+                       "TOKEN_V2=alpha.beta", "APP_API_KEY_1=data[key]"):
+            with self.subTest(sample=sample), self.assertRaisesRegex(ValueError, "第 2 行"):
+                d.check_credentials("intro\n" + sample + "\r\nend")
+        for sample in ("connect(password=config.password)", "    password=config.password,",
+                       "password = config.password", "self.token=identity['token']",
+                       'password=os.environ["DB_PASSWORD"]', "secret=os.urandom(32).hex()",
+                       "self.token=identity[3]", "HOST=example.org"):
+            with self.subTest(sample=sample):
+                d.check_credentials(sample)
+
     def test_literal_credentials(self):
         for sample in ("AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI", "PRIVATE_KEY=abc",
                        "Authorization: Basic dXNlcjpwdw==",
