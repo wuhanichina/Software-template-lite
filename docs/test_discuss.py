@@ -19,6 +19,53 @@ def environment(**changes):
 
 
 class Discussion(unittest.TestCase):
+    def test_literal_credentials(self):
+        for sample in ("AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI", "PRIVATE_KEY=abc",
+                       "Authorization: Basic dXNlcjpwdw==",
+                       "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl",
+                       "glpat-abcdefghijklmnopqrst", "AIzaSyA1234567890abcdefghijklmnopqrstuv",
+                       "password=abc", '"token": "abc"', 'TOKEN="private"',
+                       'secret=abcdef', 'password: str = "abc"', 'token=\n"abc"'):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                d.check_credentials(sample)
+
+    def test_code_and_prose(self):
+        for sample in ("token = digest(encode(before))", "secret = (directory / 'hmac').read_bytes()",
+                       "secret=os.urandom(32).hex()", "self.token=identity['token']",
+                       "if secret is None:", "def event(self, n, secret=None, **extra):",
+                       "def login(password: str):", "password = input()",
+                       'password = os.environ["DB_PASSWORD"]', "密码是 8 位以上", "token: string",
+                       "secret is managed by the vault", '"私钥": r"-----BEGIN ",'):
+            with self.subTest(sample=sample):
+                d.check_credentials(sample)
+
+    def test_embedded_credentials(self):
+        for sample in ('client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])',
+                       "call(token=self.token)", "connect(user=u, password=cfg.password, port=1)",
+                       "f(secret=get_secret(), x=1)", "    api_key=os.getenv('K'),",
+                       'json = {"token": self.token}', "'token': data['token'],",
+                       "const token = process.env.TOKEN;", "token = await vault.read()",
+                       "password: string;", "token = digest(  # 调用跨行，参数在后续行",
+                       "f(token=digest('),', x), y=1)"):
+            with self.subTest(sample=sample):
+                d.check_credentials(sample)
+        for sample in ("call(token='abc')", 'f(x, password="hunter2", y=1)',
+                       "call(secret=abcdef)", '{"token": "abc", "x": f(1)}',
+                       "password='a', x=f(1)", "secret=abc, y=g()", "token='abc'  # f()",
+                       "password=hunter2 os.getenv()", "password=(hunter2)", "password=('hunter2')",
+                       "password=abc(def", "password=p@ss(1)", "token=await hunter2"):
+            with self.subTest(sample=sample), self.assertRaises(ValueError):
+                d.check_credentials(sample)
+
+    def test_private_key_headers(self):
+        for kind in ("PGP PRIVATE KEY BLOCK", "PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY",
+                     "OPENSSH PRIVATE KEY", "ENCRYPTED PRIVATE KEY", "DSA PRIVATE KEY"):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "私钥"):
+                d.check_credentials(f"-----BEGIN {kind}-----")
+        for kind in ("CERTIFICATE", "PUBLIC KEY", "PGP PUBLIC KEY BLOCK"):
+            with self.subTest(kind=kind):
+                d.check_credentials(f"-----BEGIN {kind}-----")
+
     def test_credentials(self):
         for sample, category in (
                 ("password is hunter2", "口令"), ("密码是 hunter2", "口令"),
