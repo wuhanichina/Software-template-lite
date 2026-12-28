@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -21,7 +22,6 @@ class Milestone(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(tmp.name)
-        from unittest.mock import patch
         home = patch.dict(os.environ, HOME=tmp.name, USERPROFILE=tmp.name)
         home.start()
         self.addCleanup(home.stop)
@@ -48,6 +48,79 @@ class Milestone(unittest.TestCase):
         m.git("switch", "-q", "main")
         self.save("unit", "milliseconds")
         m.git("switch", "-q", "feature")
+
+    def test_default_branch(self):
+        def preview():
+            return subprocess.run([sys.executable, "-B", m.discuss.__file__, "codex",
+                                   "--trigger", "三方讨论", "sample"], capture_output=True, encoding="utf8")
+        m.git("branch", "-m", "main", "master")
+        self.assertIn(self.base, preview().stdout)
+        subprocess.run([sys.executable, "-B", m.__file__, "check", "--", *self.cmd], check=True)
+        other = self.save("change", "feature")
+        m.git("update-ref", "refs/remotes/origin/trunk", other)
+        m.git("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+        self.assertIn(other, preview().stdout)
+        m.git("branch", "main", self.base)
+        self.assertIn(self.base, preview().stdout)
+        m.git("branch", "-D", "main", "master")
+        m.git("update-ref", "-d", "refs/remotes/origin/trunk")
+        self.assertIn("origin/HEAD", preview().stderr)
+
+    def test_posix_wait_errors(self):
+        import signal
+        for error in (KeyboardInterrupt(), OSError("wait"), subprocess.TimeoutExpired("cmd", 2)):
+            events = []
+            def wait(timeout):
+                events.append("wait")
+                raise error
+            with patch.object(os, "name", "posix"), patch.object(subprocess, "Popen") as popen, \
+                    patch.object(signal, "SIGKILL", 9, create=True), patch.object(os, "killpg", create=True) as kill:
+                proc = popen.return_value.__enter__.return_value
+                proc.pid = 123
+                proc.wait.side_effect = wait
+                kill.side_effect = lambda pid, sig: events.append((pid, sig))
+                popen.return_value.__exit__.side_effect = lambda *args: events.append("exit")
+                if isinstance(error, subprocess.TimeoutExpired):
+                    with self.assertRaisesRegex(ValueError, "TIMEOUT.*2 seconds"):
+                        m.run_check(["cmd"], ".", 2)
+                else:
+                    with self.assertRaises(type(error)) as caught:
+                        m.run_check(["cmd"], ".", 2)
+                    self.assertIs(caught.exception, error)
+                self.assertEqual(events, ["wait", (123, 9), "exit"])
+
+    @unittest.skipUnless(os.name == "nt", "Windows job")
+    def test_windows_wait_interrupt(self):
+        import _winapi
+        wait = _winapi.WaitForSingleObject
+        marker = Path("child")
+        child = "import time,pathlib; time.sleep(1); pathlib.Path('child').touch()"
+        parent = ("import subprocess,sys,time,pathlib; subprocess.Popen([sys.executable,'-c',sys.argv[1]]); "
+                  "pathlib.Path('ready').touch(); time.sleep(2)")
+        def interrupt(handle, timeout):
+            if timeout == _winapi.INFINITE:
+                return wait(handle, timeout)
+            deadline = time.monotonic() + 5
+            while not Path("ready").is_file():
+                self.assertLess(time.monotonic(), deadline)
+                self.assertEqual(wait(handle, 20), _winapi.WAIT_TIMEOUT)
+            raise KeyboardInterrupt
+        with patch.object(_winapi, "WaitForSingleObject", interrupt), self.assertRaises(KeyboardInterrupt):
+            m.run_check([sys.executable, "-c", parent, child], Path.cwd(), 5)
+        time.sleep(2.2)
+        self.assertFalse(marker.exists())
+
+    def test_timeout_tree(self):
+        # A surviving child records a delayed write outside the temporary clone.
+        marker = Path.cwd() / "child"
+        child = ("import time,sys,pathlib; p=pathlib.Path(sys.argv[1]); "
+                 "p.write_text('started'); time.sleep(3); p.write_text('survived')")
+        parent = ("import subprocess,sys,time; "
+                  "subprocess.Popen([sys.executable,'-c',*sys.argv[1:]]); time.sleep(20)")
+        with self.assertRaisesRegex(ValueError, "TIMEOUT.*2 seconds"):
+            m.check("main", "main", [sys.executable, "-c", parent, child, str(marker)], timeout=2)
+        time.sleep(2)
+        self.assertEqual(marker.read_text(), "started")
 
     def test_diff_diagnostics(self):
         self.save("sample.md", "line  \nnext\n")
@@ -90,6 +163,10 @@ class Milestone(unittest.TestCase):
         (box / "provider.py").write_text(
             "import json,sys,time,pathlib\n"
             "P=pathlib.Path\n"
+            "if sys.argv[1]=='codex' and P('pair').exists():\n"
+            "    P('first').touch(exist_ok=False)\n"
+            "    print(json.dumps(dict(peer='codex',answer='first reply')))\n"
+            "    sys.exit()\n"
             "with P('calls').open('a') as f: f.write('x')\n"
             "if not P('ready').exists():\n"
             "    P('ready').touch()\n"
@@ -108,7 +185,13 @@ class Milestone(unittest.TestCase):
 
         for args in ([m.discuss.__file__, "claude", "--role", "00", "--invite", "codex",
                       "--topic", "brk", "--send"],
-                     [m.__file__, "review", "M", "--host", "claude", "--developers", "claude"]):
+                     [m.__file__, "review", "M", "--host", "claude", "--developers", "claude"],
+                     [m.discuss.__file__, "claude", "--role", "00", "--invite", "codex,antigravity",
+                      "--topic", "pair", "--send"]):
+            pair = "pair" in args
+            if pair:
+                (box / "pair").touch()
+            missing = "antigravity" if pair else "codex"
             cmd = [sys.executable, "-B", *args]
             def start(*extra):
                 p = subprocess.Popen(cmd + list(extra), stdin=subprocess.PIPE,
@@ -134,15 +217,19 @@ class Milestone(unittest.TestCase):
             wait_for("stopped")
             self.assertIn("已中断", start().communicate(timeout=15)[0])
             self.assertEqual((box / "calls").read_text(), "x")
-            (thread / "codex.part").write_text("partial", "utf8")
+            (thread / (missing + ".part")).write_text("partial", "utf8")
             attempts = [start(*retry), start(*retry)]
             outputs = [p.communicate(timeout=20) for p in attempts]
             successes = [err for p, (_, err) in zip(attempts, outputs) if p.returncode == 0]
             self.assertEqual(len(successes), 1, outputs)
             self.assertIn("重复消耗", successes[0])
-            self.assertEqual((thread / "manual-1/codex.part").read_text(), "partial")
+            self.assertEqual((thread / "manual-1" / (missing + ".part")).read_text(), "partial")
             self.assertEqual((box / "calls").read_text(), "xx")
             original = json.loads((thread / "manual-1/original.json").read_text("utf8"))
+            if pair:
+                self.assertEqual(list(original), [missing])
+                original = original[missing]
+                self.assertEqual((thread / "codex.md").read_text(), "first reply")
             self.assertEqual(original["reason"], "interrupted")
             for name in ("ready", "stop", "stopped", "calls"):
                 (box / name).unlink()
@@ -189,7 +276,6 @@ class Milestone(unittest.TestCase):
             claim()
 
     def test_invalid_receipt(self):
-        from unittest.mock import patch
         box = m.discuss.location()
         box.mkdir(parents=True)
         (box / "provider.py").write_text("raise AssertionError()", "utf8")
@@ -243,7 +329,19 @@ class Milestone(unittest.TestCase):
         (box / "paused").unlink()
         request(["codex", "claude"])
         request(["codex", "claude"])
-        self.assertEqual(len(list((box/"rounds").iterdir())), 1)
+        thread, = (box / "rounds").iterdir()
+        (thread / "done").unlink()
+        (thread / "antigravity.json").unlink()
+        shown = subprocess.run([sys.executable, "-B", m.discuss.__file__, "codex", "--show", thread.name],
+                               capture_output=True, encoding="utf8")
+        self.assertEqual(shown.returncode, 2)
+        self.assertIn("缺少回执", shown.stdout)
+        self.assertIn("one review", shown.stdout)
+        self.assertNotIn("--retry-unavailable", shown.stdout)
+        with contextlib.redirect_stdout(io.StringIO()) as out, self.assertRaisesRegex(ValueError, "PENDING"):
+            m.review("M1", "codex", ["codex", "claude"], "HEAD", "main", "sample")
+        self.assertIn("--show", out.getvalue())
+        self.assertNotIn("--retry-unavailable", out.getvalue())
 
 
 if __name__ == "__main__":

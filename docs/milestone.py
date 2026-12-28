@@ -68,6 +68,61 @@ def check_diff(repo, base):
         ": leftover conflict marker", ": standalone ======="), flush=True)
 
 
+def windows_check(command, repo, timeout):
+    # Suspend before assignment so even the first child belongs to this job.
+    import _winapi
+    import ctypes
+    from ctypes import wintypes as w
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = w.HANDLE
+    job = kernel.CreateJobObjectW(None, None)
+    if not job:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        process, thread, _, _ = _winapi.CreateProcess(
+            None, subprocess.list2cmdline(command), None, None, True, 0x4,  # CREATE_SUSPENDED
+            None, str(repo), subprocess.STARTUPINFO())
+        try:
+            if (not kernel.AssignProcessToJobObject(w.HANDLE(job), w.HANDLE(process))
+                    or kernel.ResumeThread(w.HANDLE(thread)) == -1):
+                error = ctypes.get_last_error()
+                _winapi.TerminateProcess(process, 1)
+                raise ctypes.WinError(error)
+            try:
+                if _winapi.WaitForSingleObject(process, timeout * 1000) == _winapi.WAIT_TIMEOUT:
+                    raise ValueError(f"TIMEOUT: check exceeded {timeout} seconds.")
+            except BaseException as exc:
+                if not kernel.TerminateJobObject(w.HANDLE(job), 1):
+                    raise exc from ctypes.WinError(ctypes.get_last_error())
+                _winapi.WaitForSingleObject(process, _winapi.INFINITE)
+                raise
+            return _winapi.GetExitCodeProcess(process)
+        finally:
+            _winapi.CloseHandle(thread)
+            _winapi.CloseHandle(process)
+    finally:
+        _winapi.CloseHandle(job)
+
+
+def run_check(command, repo, timeout):
+    if os.name == "nt":
+        return windows_check(command, repo, timeout)
+    import signal
+    with subprocess.Popen(command, cwd=repo, start_new_session=True) as proc:
+        try:
+            return proc.wait(timeout=timeout)
+        except BaseException as exc:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass  # The group exited between wait and killpg.
+            except OSError as cleanup:
+                raise exc from cleanup
+            if isinstance(exc, subprocess.TimeoutExpired):
+                raise ValueError(f"TIMEOUT: check exceeded {timeout} seconds.") from None
+            raise
+
+
 def check(target, candidate, command, expected=None, timeout=900):
     """Use the actual merged tree, never the developer's uncommitted files."""
     if not command:
@@ -97,10 +152,10 @@ def check(target, candidate, command, expected=None, timeout=900):
             raise ValueError("TREE_CHANGED: repeat checks on the actual release.")
         check_diff(repo, base)
         check_refs(target, candidate, (base, tip))
-        result = subprocess.run(command, cwd=repo, timeout=timeout)
+        exit_code = run_check(command, repo, timeout)
         check_refs(target, candidate, (base, tip))
-        if result.returncode:
-            raise ValueError(f"FAILED: command exited {result.returncode}. Reproduce before repair.")
+        if exit_code:
+            raise ValueError(f"FAILED: command exited {exit_code}. Reproduce before repair.")
         if tree("HEAD", repo) != merged or git("status", "--porcelain", "--untracked-files=no", cwd=repo):
             raise ValueError("CHANGED: tests modified tracked files. Check the original candidate.")
     print("SMOKE_OK" if expected else "CHECK_OK: independent acceptance still required.")
@@ -173,8 +228,9 @@ def review(milestone, host, developers, candidate, target, material, retry_uid=N
     print(f"review={uid} peer={peer}")
     check_refs(target, candidate, (base, tip))
     if not ok:
-        if not (box / "rounds" / uid / "done").exists():
-            print(discuss.pending_status(box / "rounds" / uid))
+        thread = box / "rounds" / uid
+        if not (thread / "done").exists() or (thread / (peer + ".md")).is_file():
+            print(discuss.pending_status(thread))
         raise ValueError("PENDING: review incomplete. Do not resend automatically.")
     # The discussion transcript also contains the full input. Only display the verified reply.
     record = box / "rounds" / uid
@@ -197,7 +253,7 @@ def main():
         cmd = actions.add_parser(action)
         cmd.add_argument("--candidate", default="HEAD")
         if action in ("check", "review"):
-            cmd.add_argument("--target", default="main")
+            cmd.add_argument("--target", help="Defaults to local main, origin/HEAD, then local master")
         if action == "smoke":
             cmd.add_argument("--tree", required=True)
         if action in ("check", "smoke"):
@@ -215,6 +271,8 @@ def main():
     args = parser.parse_args()
     if any(os.getenv(k) for k in ("GIT_DIR","GIT_WORK_TREE","GIT_COMMON_DIR","GIT_INDEX_FILE")):
         parser.error("Use a normal Git worktree without repository overrides.")
+    if args.action in ("check", "review") and args.target is None:
+        args.target = discuss.default_target()
     if args.action in ("check", "smoke"):
         command = args.command
         if command[:1] == ["--"]:

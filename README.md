@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.27.2
+Version: 2026.12.28
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -35,6 +35,8 @@ Version: 2026.12.27.2
 母版每次修改都同步更新页首 Version、下方记录与相关引用，一同提交。保留最近 10 个日期版本，同日合并。
 
 ### 版本更新记录
+
+- 2026.12.28 [同行讨论](docs/discuss.md)补充凭据识别，减少代码误拦。双人讨论中断后可按授权恢复缺少回信的一方，缺回执的正文可单独查看。讨论和[里程碑检查](docs/milestone.md)支持不同默认分支。检查超时或手动中断时同时结束子进程。
 
 - 2026.12.27.2 [里程碑检查](docs/milestone.md)标出文件和行号，空白格式问题只提示，冲突标记仍阻止测试。[同行讨论](docs/discuss.md)和独立审查支持经授权恢复中断的单人请求，发送前按原文行号提示疑似凭据。
 
