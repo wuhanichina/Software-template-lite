@@ -1,4 +1,4 @@
-"""Local original-session mailbox. No model calls. Run wait as a Claude background task."""
+"""Local original-session mailbox. No model calls. Run watch as a Claude background task."""
 import argparse
 import json
 from pathlib import Path
@@ -87,19 +87,57 @@ def wait_all(box, binding, ids, timeout):
     return replies
 
 
+def watch(box, binding, ids, timeout=240, *, poll=0.25, until=None):
+    """Return the first available replies. A timeout renews the local wait only."""
+    if timeout <= 0 or poll <= 0:
+        raise ValueError("Positive timeout and polling interval required")
+    pending = dict.fromkeys(ids)
+    deadline = time.monotonic() + timeout
+    while pending:
+        if (box / "paused").exists():
+            raise InterruptedError("Paused. Requests retained.")
+        ready = {}
+        for mid in list(pending):
+            phase = route(box, "status", binding, mid)
+            if phase == "ack":
+                del pending[mid]
+            elif phase == "reply":
+                result = route(box, "wait", binding, mid, timeout=1)
+                if result != "already acknowledged":
+                    ready[mid] = json.loads(result)["data"]
+                del pending[mid]
+        if ready or not pending:
+            return {"ready": ready, "pending": list(pending)}
+        now = time.monotonic()
+        if until is not None and now >= until:
+            raise TimeoutError("Pending IDs: " + ", ".join(pending))
+        if now >= deadline:
+            print("Waiting for " + ", ".join(pending), file=sys.stderr, flush=True)
+            deadline = now + timeout
+        time.sleep(poll)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices=["request","claim","reply","wait","ack","status"])
+    p.add_argument("action",choices=["request","claim","reply","wait","watch","ack","status"])
     p.add_argument("binding")
     p.add_argument("mid")
     p.add_argument("--timeout",type=int,default=240)
     p.add_argument("--also", nargs="+", help="Other IDs to wait for under the same binding")
+    p.add_argument("--max-wait", type=int, help="Optional hard stop for watch, in seconds")
     a=p.parse_args()
-    if a.also and a.action != "wait":
-        p.error("--also is only for wait")
+    if a.also and a.action not in ("wait", "watch"):
+        p.error("--also is only for wait and watch")
+    if a.max_wait is not None and (a.action != "watch" or a.max_wait <= 0):
+        p.error("--max-wait requires watch and a positive value")
     import discuss
     sys.stdout.reconfigure(encoding="utf8")
     try:
+        if a.action == "watch":
+            result = watch(discuss.location(), a.binding, [a.mid, *(a.also or [])], a.timeout,
+                           until=time.monotonic() + a.max_wait if a.max_wait else None)
+            print(json.dumps(result, ensure_ascii=False))
+            sys.exit(0)
         if a.also:
             print(json.dumps(wait_all(discuss.location(), a.binding, [a.mid, *a.also], a.timeout),
                              ensure_ascii=False))

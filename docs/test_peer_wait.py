@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 import unittest
-from peer_wait import route, wait_all
+from peer_wait import route, wait_all, watch
 
 class Inbox(unittest.TestCase):
     def test_flow(self):
@@ -57,5 +57,22 @@ class Inbox(unittest.TestCase):
             route(box, "reply", "session", "A", "first")
             self.assertEqual(wait_all(box, "session", ["A", "B", "A"], 1),
                              {"A":"first", "B":"second"})
+
+    def test_renew_and_partial_delivery(self):
+        import time
+        with TemporaryDirectory() as tmp, ThreadPoolExecutor(1) as pool:
+            box = Path(tmp).resolve()
+            for mid in ("A","B"):
+                route(box,"request","s",mid,mid)
+                route(box,"claim","s",mid)
+            f=pool.submit(watch,box,"s",["A","B"],0.02,poll=0.005,until=time.monotonic()+3)
+            time.sleep(0.08)
+            route(box,"reply","s","B","late")
+            self.assertEqual(f.result(),{"ready":{"B":"late"},"pending":["A"]})
+            route(box,"ack","s","B")
+            (box/"paused").touch()
+            with self.assertRaises(InterruptedError):
+                watch(box,"s",["A"],1)
+            self.assertEqual(route(box,"status","s","A"),"claim")
 
 if __name__=="__main__":unittest.main()

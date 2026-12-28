@@ -67,7 +67,7 @@ Use trusted project commands and refreshed Git refs. Record each repair before s
 
 ## Optional automation
 
-[Original-session delivery](docs/thinking/session-continuity.md) uses a bounded background wait and a host with permission to contact the exact thread. The [queue adapter](docs/peer_host.js) resumes on idle and matches each reply to its own turn. Run `node --test docs/test_peer_queue.js` and `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
+[Original-session delivery](docs/thinking/session-continuity.md) uses a renewable background watch per message and a host with permission to contact the exact thread. The [queue adapter](docs/peer_host.js) resumes on idle and matches each reply to its own turn. With the [Codex endpoint](docs/peer_codex.js) attached, the host can notify an idle sender once about unacknowledged replies. Run `node --test docs/test_peer_queue.js` and `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
 
 Failed local reviews report a reason and elapsed time. With explicit owner approval, rerun the same single-reviewer command and input with `--retry-unavailable ID` once. The previous receipt is retained. Active and answered requests are never retried.
 

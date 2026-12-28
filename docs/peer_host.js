@@ -5,9 +5,10 @@ const path = require("node:path")
 const {randomUUID,createHash} = require("node:crypto")
 const drain = require("./peer_queue.js")
 
-function mailbox({box, target, binding, ids, transport, delay=2000}) {
+function mailbox({box, target, binding, ids, transport, delay=250, wakeAfter=5000}) {
   if (!target || !binding || !ids.length || ids.some(id=>!/^[a-zA-Z0-9_-]{1,80}$/.test(id)))
     throw Error("invalid route")
+  if (!!transport.wake !== !!transport.receiver) throw Error("incomplete wake transport")
   const root=fs.realpathSync(box)
   const checked = p => {
     if(fs.realpathSync(p)!==p) throw Error("redirected record")
@@ -32,6 +33,7 @@ function mailbox({box, target, binding, ids, transport, delay=2000}) {
     if(target!==t || transport.binding()!==binding || fs.existsSync(path.join(root,"paused")) ||
        read(j.mid,"request")!==j.input) throw Error("changed route, input or pause")
   }
+  const timedOut = e => e?.name==="TimeoutError" || e?.code==="ETIMEDOUT"
   const host={
     async pending(t) {
       const result=[]
@@ -52,8 +54,17 @@ function mailbox({box, target, binding, ids, transport, delay=2000}) {
     },
     async reserve(t,j) {verify(t,j);return create(j.mid,"claim",true)},
     async send(t,j) {
-      const s=await host.inspect(t,j)
-      if(!s.idle||s.received||s.reply||s.target!==t||s.paused)throw Error("reconcile reservation")
+      let s
+      try {s=await host.inspect(t,j)}
+      catch(e) {
+        if(timedOut(e)) fs.unlinkSync(checked(path.join(dir(j.mid),"claim")))
+        throw e
+      }
+      if(!s.idle||s.received||s.reply||s.target!==t||s.paused) {
+        // This worker just acquired the claim and has not called send.
+        if(!s.received && !s.reply) fs.unlinkSync(checked(path.join(dir(j.mid),"claim")))
+        return {deferred:true}
+      }
       return transport.send(t,j.mid,j.input)
     },
     async record(t,j,id) {
@@ -69,11 +80,70 @@ function mailbox({box, target, binding, ids, transport, delay=2000}) {
     },
     wait:()=>new Promise(resolve=>setTimeout(resolve,delay))
   }
-  return async budget=>{
+  // Never send question text again. Wake only the bound sender, with IDs only.
+  async function notify() {
+    if (!transport.wake || !transport.receiver) return
+    const due = () => ids.filter(mid => {
+      if (!read(mid,"reply") || read(mid,"ack") || read(mid,"wake")) return false
+      const age = Date.now() - fs.statSync(checked(path.join(dir(mid),"reply"))).mtimeMs
+      return age >= wakeAfter
+    })
+    const pending = [...new Set(due())]
+    if (!pending.length) return
+    const receiver = await transport.receiver()
+    if (!receiver.idle || receiver.paused || receiver.binding !== binding) return
+    const batch = []
+    for (const mid of pending) {
+      verify(target,{mid,input:read(mid,"request")})
+      if (!read(mid,"ack") && create(mid,"wake",true)) batch.push(mid)
+    }
+    if (!batch.length) return
+    const valid = () => batch.every(mid=>{
+      verify(target,{mid,input:read(mid,"request")})
+      return !read(mid,"ack")
+    })
+    const receipt = valid() ? await transport.wake(binding,batch,valid) : {deferred:true}
+    if (receipt?.deferred===true) {
+      for (const mid of batch) fs.unlinkSync(checked(path.join(dir(mid),"wake")))
+      return
+    }
+    if (!receipt || receipt.binding !== binding || !receipt.id) throw Error("unknown wake receipt")
+    for (const mid of batch) create(mid,"notification",receipt.id)
+  }
+  return async (budget=Infinity)=>{
+    if (!(delay>0) || !(budget>0)) throw Error("invalid delay or budget")
     const lock=path.join(root,"dispatch-"+createHash("sha256").update(target).digest("hex"))
-    fs.mkdirSync(lock)
-    try{return await drain(host,target,budget)}
-    finally{fs.rmdirSync(lock)}
+    const position = {cursor:0}
+    for (let tick=0;tick<budget;tick++) {
+      try {fs.mkdirSync(lock)}
+      catch(e) {
+        if(e.code!=="EEXIST") throw e
+        await host.wait()
+        continue
+      }
+      let waiting=false
+      try {
+        if (fs.existsSync(path.join(root,"paused")) || transport.binding()!==binding)
+          throw Error("binding changed or paused")
+        await notify()
+        if (!(await host.pending(target)).length) {
+          if (!transport.wake) return "drained"
+          if (ids.every(mid=>read(mid,"ack"))) return "acknowledged"
+          waiting=true
+        } else {
+          // Sleep outside the lock so other approved batches can progress.
+          await drain({...host,wait:async()=>{waiting=true}},target,1,position)
+        }
+      } catch(e) {
+        // Reconcile the same IDs after an RPC timeout, preserving external send reservations.
+        if(!timedOut(e)) throw e
+        waiting=true
+      } finally {fs.rmdirSync(lock)}
+      if(waiting) await host.wait()
+    }
+    if ((await host.pending(target)).length) return "pending"
+    if (!transport.wake) return "drained"
+    return ids.every(mid=>read(mid,"ack")) ? "acknowledged" : "awaiting-ack"
   }
 }
 module.exports=mailbox
