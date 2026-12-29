@@ -461,7 +461,7 @@ def send(box, thread, peers, prompt, run, topic, retry_uid):
             record["phases"] = timings(data)
             body = data["answer"].strip().replace("\r\n", "\n").replace("\r", "\n")
             record.update(status="ok", model=data.get("model"), sha256=hashlib.sha256(body.encode()).hexdigest())
-            for field in ("requested_effort", "model_source"):
+            for field in ("requested_effort", "model_source", "actual_effort"):
                 if isinstance(data.get(field), str):
                     record[field] = data[field]
             if data.get("warning"):
@@ -550,6 +550,15 @@ def main():
         if not configured(client):
             print("unconfigured")
         else:
+            if (args.role=="00" and args.sender in ("codex","claude")
+                    and not os.getenv("STUDIO_DISCUSSION_ACTIVE")
+                    and not (box/"paused").exists() and not (box/"session-paused").exists()
+                    and (Path.cwd()/"docs/peer_start.py").is_file()):
+                from peer_start import start
+                try:
+                    print("relay="+start(args.sender),file=sys.stderr)
+                except (ValueError, OSError, subprocess.SubprocessError):
+                    print("Session relay not attached. Existing binding retained.",file=sys.stderr)
             print("paused" if (box / "paused").exists() else "configured")
         return
     if args.pause or args.resume:

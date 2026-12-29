@@ -188,7 +188,27 @@ def reserve_repair(milestone, issue, candidate, limit):
     raise ValueError("STOP: repair budget exhausted. Return evidence to 00.")
 
 
-def review(milestone, host, developers, candidate, target, material, retry_uid=None):
+def reviewer(client, host, excluded, prior=(), preferred=None):
+    eligible = [p for p in discuss.PEERS if p != host and p not in excluded
+                and discuss.configured(client, [p])]
+    pool = [p for p in eligible if p not in prior] or eligible
+    if preferred is not None and preferred not in pool:
+        raise ValueError("PENDING: selected peer is ineligible or a more independent peer is available.")
+    return preferred or next(iter(pool), None)
+
+
+def review_metadata(receipt):
+    model, source = receipt.get("model"), receipt.get("model_source")
+    requested, actual = receipt.get("requested_effort"), receipt.get("actual_effort")
+    allowed = ("medium", "high", "xhigh", "max", "ultra")
+    if (not isinstance(model, str) or not model.strip() or not model.isprintable()
+            or source not in ("client", "requested") or requested not in allowed
+            or ("actual_effort" in receipt and actual not in allowed)):
+        raise ValueError("PENDING: verify model source and reasoning effort. Do not resend automatically.")
+    return f"model={model} source={source} requested_effort={requested} actual_effort={actual or 'unknown'}"
+
+
+def review(milestone, host, developers, candidate, target, material, retry_uid=None, *, prior=(), preferred=None):
     """One neutral, independent review per integration candidate, after 02's initial verdict."""
     if os.getenv("STUDIO_DISCUSSION_ACTIVE") or os.getenv("CI") or os.getenv("GITHUB_ACTIONS"):
         raise ValueError("Only local 00 may request an independent review.")
@@ -206,10 +226,11 @@ def review(milestone, host, developers, candidate, target, material, retry_uid=N
     if (box / "paused").exists():
         raise ValueError("PENDING: autonomous discussion is paused.")
     client = discuss.prepare(box, "00")
-    peer = next((p for p in discuss.PEERS if p != host and p not in excluded
-                 and discuss.configured(client, [p])), None)
+    peer = reviewer(client, host, excluded, prior, preferred)
     if not peer:
         raise ValueError("PENDING: no independent peer available. Record the gap for 00.")
+    if peer in prior:
+        print(f"Reviewer {peer} previously participated in design or acceptance. Record this in the verdict.")
     question = (f"里程碑 {milestone}，目标 {base}，候选 {tip}。独立审查整体架构、软件兼容性和潜在缺陷。"
                 "核对模块职责、接口单位、依赖环境、旧数据和异常恢复。按影响列出证据、触发条件、"
                 "最小复现与回归用例，区分已确定的问题和待验证的推测。指出材料覆盖不到的部分。"
@@ -239,6 +260,7 @@ def review(milestone, host, developers, candidate, target, material, retry_uid=N
     if (not isinstance(receipt, dict) or receipt.get("target") != peer or receipt.get("status") != "ok"
             or hashlib.sha256(body.encode()).hexdigest() != receipt.get("sha256")):
         raise ValueError("PENDING: stored review changed.")
+    print(review_metadata(receipt))
     if receipt.get("warning"):
         print("Verify subscription usage before the next call.")
     for line in body.splitlines():
@@ -263,6 +285,9 @@ def main():
             cmd.add_argument("milestone")
         if action == "review":
             cmd.add_argument("--retry-unavailable", metavar="ID", help="Only after explicit owner approval")
+            cmd.add_argument("--prior", nargs="+", choices=discuss.PEERS, default=(),
+                             help="Clients involved in design discussion or initial acceptance")
+            cmd.add_argument("--peer", choices=discuss.PEERS, help="Choose among eligible reviewers")
             cmd.add_argument("--host", required=True, choices=discuss.PEERS)
             cmd.add_argument("--developers", required=True, nargs="+", choices=discuss.PEERS)
         if action == "repair":
@@ -286,7 +311,8 @@ def main():
     elif args.action == "repair":
         reserve_repair(args.milestone, args.issue, args.candidate, args.limit)
     else:
-        review(args.milestone, args.host, args.developers, args.candidate, args.target, sys.stdin.read(), args.retry_unavailable)
+        review(args.milestone, args.host, args.developers, args.candidate, args.target, sys.stdin.read(), args.retry_unavailable,
+               prior=args.prior, preferred=args.peer)
 
 
 if __name__ == "__main__":

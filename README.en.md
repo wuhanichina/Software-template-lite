@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.28
+Version: 2026.12.29
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -67,7 +67,9 @@ Use trusted project commands and refreshed Git refs. Record each repair before s
 
 ## Optional automation
 
-[Original-session delivery](docs/thinking/session-continuity.md) uses a [supervised background task](docs/peer_claude.py) per Claude request and a host with permission to contact the exact thread. The [queue adapter](docs/peer_host.js) resumes on idle and matches each reply to its own turn. With the [Codex endpoint](docs/peer_codex.js) attached, the host can notify an idle sender and reconcile its receipt. A confirmed failed notification permits one replacement. The [worker supervisor](docs/peer_supervisor.js) can restart a worker with a trusted host factory. Run `node --test docs/test_peer_queue.js` and `python -B docs/test_peer_wait.py` offline. The mailbox alone does not start a host or a model.
+On Windows, the local 00 startup check registers the project and current session with the installed [resident relay](docs/session-continuity.md). Run the installed resident.py local command to check pairing, host health and listener activity. New databases isolate message IDs by mailbox. Existing databases retain their constraints until migrated. Stop posting new questions without pausing delivery. Inspect pending IDs with outstanding. Close unrecoverable items only with owner approval and a recorded reason. Once the queue is clear, transfer the role with rebind after explicit approval. Keep old file-based requests on their original host.
+
+For milestone reviews, list design and acceptance participants with `--prior`. Use `--peer` to select an eligible reviewer. Missing model provenance or requested effort keeps a review pending. An unreported actual effort is shown as unknown.
 
 Discussions and milestone checks use local `main`, then `origin/HEAD`, then local `master`. For `check` and `review`, use `--target` to select another branch. On timeout or interruption, `check` and `smoke` stop the command and its child processes. Timeout messages include the limit in seconds.
 
