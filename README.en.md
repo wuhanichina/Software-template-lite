@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2026.12.29
+Version: 2026.12.31
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 

@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.29
+Version: 2026.12.31
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -36,6 +36,8 @@ Version: 2026.12.29
 
 ### 版本更新记录
 
+- 2026.12.31 明确临时 Git 工作区由创建者负责，使用结束并核实远端提交、保存独有材料后自动清理。
+
 - 2026.12.29 常驻队列按项目信箱隔离同号消息，支持在新目录验证旧账本副本，保留在途轮次。统一[Windows 原会话接续](docs/session-continuity.md)入口，补充换窗交接、审查人优选与档位核验。
 
 - 2026.12.28 本机 00 首次状态检查自动登记已安装的共享常驻服务，用常驻程序的 `local` 命令分别查看项目接入、双方绑定和监听状态。增加[原会话后台收件与同线程串行排队](docs/thinking/session-continuity.md)，按编号隔离投递与提醒故障，监督收件进程并在异常退出后恢复调度。Claude 原讨论串已在两次并发请求的等待进程超时后自动确认回信。接续已有工作和独立评议分别处理。[同行讨论](docs/discuss.md)补充凭据识别，减少代码误拦。双人讨论中断后可按授权恢复缺少回信的一方，缺回执的正文可单独查看。讨论和[里程碑检查](docs/milestone.md)支持不同默认分支。检查超时或手动中断时同时结束子进程。
@@ -53,8 +55,6 @@ Version: 2026.12.29
 - 2026.12.20 已接入并获准启动的自动研发项目优先通过 Webhook 即时唤醒，每小时检查一次作为后备。精简接入和验证指南，已有项目的运行配置保持不变。
 
 - 2026.12.17 将[奥卡姆剃刀原则](VISION.md)纳入设计、实现与验收。在[产品路线](docs/roadmap.md)补充成熟方法仍有反例时的跨学科检索、迁移与否证方法。保留三个固定角色。产品体验官按需在新对话中独立体验，设计建议由负责人和 00 讨论决定。补充真机执行器的使用条件与结果交接。
-
-- 2026.12.16 首次入库。明确独立验收与项目同步方式，补充多角色自动研发、服务器调度和按轮恢复，归档校验兼容大小写散列。分离母版讨论档案与项目副本，通用化调度和归档示例。
 
 母版部署记录另行保存。`docs/thinking/` 包含[写作指南](docs/thinking/README.md)和[多 AI 协作示例](docs/thinking/multi-ai.md)。新项目可另建专题，按需保留示例。
 
