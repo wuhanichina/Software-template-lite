@@ -2,6 +2,17 @@
 
 本机 Codex 和 Claude 的 00 继续同一项已授权的工程工作时，用常驻服务保留双方上下文。要听取独立意见时用[同行讨论](discuss.md)。独立验收、盲评及重要里程碑的额外审查另开会话。
 
+## macOS 验证版与双机模拟
+
+当前 Windows 服务继续使用已安装版本。Mac 候选和双机模拟均为可选验证入口，未接入生产队列。需要 Python 3.10 或更高版本。
+
+1. 在 Mac 项目根目录运行 `python3 -B docs/mac_relay.py`。它在临时用户目录检查 LaunchAgent 配置、独占启动、心跳、中文路径、两端合成钩子和签收，结束时关闭测试进程。不加载登录项，不连接真实客户端。
+2. 运行 `python3 -B docs/mac_relay.py --export ~/relay-preview`，在新目录生成 plist 和两份钩子配置供检查。程序路径指向用户目录下的共享安装位置，使用生成配置时的 Python 解释器。安装须先核实共享程序、凭据检查模块、项目适配器和订阅，并按客户端要求核准钩子。保留原有设置。Mac 状态目录为 `~/Library/Application Support/SoftwareTemplateLite/relay`。
+3. [Claude 的异步钩子](https://code.claude.com/docs/en/hooks)和 [Codex 的 Stop](https://developers.openai.com/codex/hooks/) 分别验收。Codex 的 codex-stop 只在主轮结束时领取一条待答问题，二次续答、普通回信及空队列不产生提示。长时间空闲后到达的消息仍须等下一次可用入口。Mac 真实客户端、休眠恢复和无人值守唤醒均待验。
+4. 运行 `python3 -B docs/peer_link.py`，用两份临时 SQLite 账本模拟双向问答、重连和回执丢失。运行 `python3 -B docs/test_peer_link.py` 检查重复投递、撤销、换窗和状态变化。模拟采用可信测试身份和只读标志，不提供网络鉴权或工具隔离。跨设备协议尚未接入实际模型和传输层。
+
+真机验收须记录原窗口可见的唯一新轮次、同号答复和确认，并分别检查空闲期间模型调用、用户输入、锁屏、休眠与换窗。详见[接续架构](thinking/session-continuity.md)。
+
 ## Windows 安装与核验
 
 常驻服务要求 Python 3.10 及以上，使用 Windows 文件锁和桌面客户端。其他系统仍可用独立同行讨论或手动交接。复制模板只带代码和规则。已安装本版服务的电脑无需按项目重装。
@@ -28,4 +39,4 @@
 
 ## English
 
-The resident relay currently requires Windows. The 00 startup check registers the current session. Use the installed relay’s local command to verify pairing, the running host, dispatcher identity, recent polling and the Claude listener. Finish old file-based requests on their original host. For an approved handoff, clear outstanding messages and run rebind in the new session with the previous ID and explicit owner approval. Resume the same ID without rebinding.
+Windows is the validated platform. The macOS candidate includes an isolated probe and settings export. Run python3 -B docs/mac_relay.py on a Mac and python3 -B docs/peer_link.py for an offline two-ledger simulation. The Codex Stop probe runs only at turn completion. Live Mac wake-up and cross-device transport remain unverified. The 00 startup check registers the current session. Use the installed relay’s local command to verify pairing, the running host, dispatcher identity, recent polling and the Claude listener. Finish old file-based requests on their original host. For an approved handoff, clear outstanding messages and run rebind in the new session with the previous ID and explicit owner approval. Resume the same ID without rebinding.

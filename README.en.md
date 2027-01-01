@@ -67,6 +67,8 @@ Use trusted project commands and refreshed Git refs. Record each repair before s
 
 ## Optional automation
 
+The [macOS preview](docs/session-continuity.md) provides an isolated startup probe and a two-device simulation. It does not install hooks or connect to a live model.
+
 On Windows, the local 00 startup check registers the project and current session with the installed [resident relay](docs/session-continuity.md). Run the installed resident.py local command to check pairing, host health and listener activity. New databases isolate message IDs by mailbox. Existing databases retain their constraints until migrated. Stop posting new questions without pausing delivery. Inspect pending IDs with outstanding. Close unrecoverable items only with owner approval and a recorded reason. Once the queue is clear, transfer the role with rebind after explicit approval. Keep old file-based requests and their tests on their original host. New projects ship only the resident relay.
 
 Before sending a milestone review, the template checks the shared adapter’s receipt format locally. Custom adapters require a matching review-capabilities.json in the ignored project mailbox. See the [review protocol](docs/milestone.md#独立审查回执). For milestone reviews, list design and acceptance participants with `--prior`. Use `--peer` to select an eligible reviewer. Missing model provenance or requested effort keeps a review pending. An unreported actual effort is shown as unknown.

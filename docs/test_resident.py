@@ -1,3 +1,4 @@
+import sys
 import io
 import json
 import os
@@ -189,11 +190,11 @@ class Resident(unittest.TestCase):
         with self.assertRaises(ValueError):r.post(self.db,p,"codex","m","password=never-send-test")
         self.assertFalse(list(r.jobs(self.db,"claude")))
 
-    def test_non_windows_hook_stops_before_opening_state(self):
+    def test_unsupported_hook_stops_before_opening_state(self):
         import sys
         from types import SimpleNamespace
         platform=os if os.name!="nt" else SimpleNamespace(name="posix")
-        with patch.object(r,"os",platform),patch.object(sys,"argv",["resident.py","hook"]), \
+        with patch.object(sys,"platform","linux"),patch.object(r,"os",platform),patch.object(sys,"argv",["resident.py","hook"]), \
              patch.object(r,"db_open",side_effect=AssertionError("opened state")), \
              patch.object(sys,"stdout") as stream:
             with self.assertRaisesRegex(SystemExit,"requires Windows"):
@@ -230,7 +231,7 @@ db=r.db_open(r.Path(sys.argv[2]))
 r.db_open=lambda:db
 r.watcher=lambda conn,p,sid,hook: print("matched" if hook and p["claude"]==sid else "wrong")
 sys.argv=["resident.py","hook"]
-if sys.platform=="win32":
+if sys.platform in ("win32","darwin"):
     r.main()
 else:
     r.receive_hook(db)
@@ -266,7 +267,7 @@ else:
 
 
 class NewProject(unittest.TestCase):
-    @unittest.skipUnless(os.name=="nt","Windows desktop relay")
+    @unittest.skipUnless(sys.platform in ("win32","darwin"),"Desktop relay")
     def test_registration_from_template(self):
         import subprocess
         import sys
@@ -290,7 +291,7 @@ class NewProject(unittest.TestCase):
             cmd=[sys.executable,"-B","docs/discuss.py","codex","--role","00","--status"]
             out=subprocess.run(cmd,cwd=root,env=env,capture_output=True,check=True)
             self.assertEqual(out.stdout.strip(),b"configured")
-            db=r.db_open(home/"SoftwareTemplateLite/relay")
+            db=r.db_open((home/"Library/Application Support" if sys.platform=="darwin" else home)/"SoftwareTemplateLite/relay")
             try:
                 self.assertEqual(r.project(db,root)["codex"],env["CODEX_THREAD_ID"])
             finally:

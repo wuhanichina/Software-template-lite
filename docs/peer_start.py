@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 def start(client):
-    if os.name!="nt" or os.getenv("CI") or os.getenv("STUDIO_DISCUSSION_ACTIVE"):
+    if (os.name!="nt" and sys.platform!="darwin") or os.getenv("CI") or os.getenv("STUDIO_DISCUSSION_ACTIVE"):
         return "unavailable"
     import discuss
     box=discuss.location()
