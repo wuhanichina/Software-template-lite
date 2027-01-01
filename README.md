@@ -6,7 +6,7 @@
 
 *A lightweight software engineering template for human–AI collaboration.*
 
-Version: 2026.12.31
+Version: 2027.01.01
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -36,6 +36,8 @@ Version: 2026.12.31
 
 ### 版本更新记录
 
+- 2027.01.01 换窗可在本项目查询原会话 ID。重要审查发送前核验适配器能力。新项目只带常驻接续，保留旧项目兼容路径。区分平台限制与输入解码测试，匿名化历史联调记录。
+
 - 2026.12.31 明确临时 Git 工作区由创建者负责，使用结束并核实远端提交、保存独有材料后自动清理。
 
 - 2026.12.29 常驻队列按项目信箱隔离同号消息，支持在新目录验证旧账本副本，保留在途轮次。统一[Windows 原会话接续](docs/session-continuity.md)入口，补充换窗交接、审查人优选与档位核验。
@@ -54,7 +56,6 @@ Version: 2026.12.31
 
 - 2026.12.20 已接入并获准启动的自动研发项目优先通过 Webhook 即时唤醒，每小时检查一次作为后备。精简接入和验证指南，已有项目的运行配置保持不变。
 
-- 2026.12.17 将[奥卡姆剃刀原则](VISION.md)纳入设计、实现与验收。在[产品路线](docs/roadmap.md)补充成熟方法仍有反例时的跨学科检索、迁移与否证方法。保留三个固定角色。产品体验官按需在新对话中独立体验，设计建议由负责人和 00 讨论决定。补充真机执行器的使用条件与结果交接。
 
 母版部署记录另行保存。`docs/thinking/` 包含[写作指南](docs/thinking/README.md)和[多 AI 协作示例](docs/thinking/multi-ai.md)。新项目可另建专题，按需保留示例。
 

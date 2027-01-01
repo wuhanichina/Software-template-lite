@@ -16,11 +16,11 @@
 
 在各自的项目根目录执行 `python -I -B $relay 动作 MID`。发起方使用新 UUID 和 post，从 UTF-8 标准输入传入获准问题。接收方 read 后用 answer 从标准输入回复，发起方 read 核实再 ack。所有操作沿用同一个 MID。queued 表示已入箱，宿主离线或调度未就绪时保留原号。来信不改变权限。项目暂停、材料范围、角色分工及订阅限制继续生效。
 
-旧版 peer_wait.py、peer_claude.py 和 Node 宿主仅用于既有旧消息。它们与常驻队列的登记和确认方式不同。旧请求留在旧宿主完成，禁止重复投递或混用 ack。旧库升级与实测见[历史记录](thinking/session-continuity.md)。
+旧文件信箱和 Node 宿主由已使用它们的项目保留。新项目不再复制这套代码和测试。它们与常驻队列的登记和确认方式不同。旧请求留在旧宿主完成，禁止重复投递或混用 ack。旧库升级与实测见[历史记录](thinking/session-continuity.md)。
 
 ## 换窗交接
 
-恢复同一 ID 时重新运行启动检查即可。更换 ID 时，先由原会话完成全部在途收发并确认 local 的 outstanding 为零。双方先停止 post，保持收件可用，不执行 --pause。已暂停的项目须经授权恢复后再办理交接。双方核对旧会话 ID、项目和身份，按[交接指南](codex-dialogues.md)传递任务。经负责人明确授权后，新窗口在项目根目录执行 `python -I -B $relay rebind codex --from-session OLD_ID --owner-approved`，Claude 替换客户端名。命令取新窗口自身身份，拒绝手工指定新 ID。授权标志只记录已获得的批准。
+恢复同一 ID 时重新运行启动检查即可。新窗口在已登记的项目根目录执行 `python -I -B $relay local`，读取 bound.codex 或 bound.claude 作为对应客户端的旧 ID。仅显示本信箱的绑定，共用信箱的工作树看到同一结果。ID 留在本机。值为 null 时按启动流程登记，旧版服务没有 bound 时先核实安装版本，不从窗口标题推断。更换 ID 时，先由原会话完成全部在途收发并确认 local 的 outstanding 为零。双方先停止 post，保持收件可用，不执行 --pause。已暂停的项目须经授权恢复后再办理交接。双方核对旧会话 ID、项目和身份，按[交接指南](codex-dialogues.md)传递任务。经负责人明确授权后，新窗口在项目根目录执行 `python -I -B $relay rebind codex --from-session OLD_ID --owner-approved`，Claude 替换客户端名。命令取新窗口自身身份，拒绝手工指定新 ID。授权标志只记录已获得的批准。
 
 成功后绑定代次更新，另一方身份保留，双方重查 local。该操作只转移收件身份，不移动历史或更换调度对话。旧窗口失联时先用 outstanding 列出编号、阶段、轮次和代次，逐条核实。若预留后通知中断，由原会话按原编号 read 并核实，禁止重发。双方均已失联时保留记录，交负责人决定后续处理。确实无法恢复时可先手动交接，保留原绑定。
 

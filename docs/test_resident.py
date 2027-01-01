@@ -189,6 +189,32 @@ class Resident(unittest.TestCase):
         with self.assertRaises(ValueError):r.post(self.db,p,"codex","m","password=never-send-test")
         self.assertFalse(list(r.jobs(self.db,"claude")))
 
+    def test_non_windows_hook_stops_before_opening_state(self):
+        import sys
+        from types import SimpleNamespace
+        platform=os if os.name!="nt" else SimpleNamespace(name="posix")
+        with patch.object(r,"os",platform),patch.object(sys,"argv",["resident.py","hook"]), \
+             patch.object(r,"db_open",side_effect=AssertionError("opened state")), \
+             patch.object(sys,"stdout") as stream:
+            with self.assertRaisesRegex(SystemExit,"requires Windows"):
+                r.main()
+
+    def test_local_binding_scope(self):
+        import sys
+        a,b=self.make("one"),self.make("two")
+        for action in ("local","status"):
+            with patch.object(r,"db_open",return_value=self.db),patch.object(r,"STATE",self.root/"state"), \
+                 patch.object(Path,"cwd",return_value=self.root/"one"),patch.object(sys,"stdout") as stream, \
+                 patch.object(sys,"argv",["resident.py",action]):
+                r.main()
+                result="".join(c.args[0] for c in stream.write.call_args_list)
+            for client in r.CLIENTS:
+                self.assertNotIn(b[client],result)
+                if action=="local":
+                    self.assertEqual(json.loads(result)["bound"][client],a[client])
+                else:
+                    self.assertNotIn(a[client],result)
+
     def test_hook_utf8_on_gbk_pipe(self):
         import subprocess
         import sys
@@ -204,7 +230,10 @@ db=r.db_open(r.Path(sys.argv[2]))
 r.db_open=lambda:db
 r.watcher=lambda conn,p,sid,hook: print("matched" if hook and p["claude"]==sid else "wrong")
 sys.argv=["resident.py","hook"]
-r.main()
+if sys.platform=="win32":
+    r.main()
+else:
+    r.receive_hook(db)
 """
         result=subprocess.run([sys.executable,"-I","-B","-X","utf8=0","-c",code,
                                str(Path(r.__file__).parent),str(self.root/"state")],

@@ -1,5 +1,6 @@
 """Milestone checks for the 00/01/02 workflow. No changes to working branches."""
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -208,6 +209,58 @@ def review_metadata(receipt):
     return f"model={model} source={source} requested_effort={requested} actual_effort={actual or 'unknown'}"
 
 
+def standard_receipt(code):
+    """Recognize the shared adapter's success print, never import or run it."""
+    tree = ast.parse(code)
+    main = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main"]
+    if len(main) != 1:
+        return False
+    # The error path also prints JSON, inside an exception handler.
+    outputs = [n.value for n in main[0].body if isinstance(n, ast.Expr)
+               and isinstance(n.value, ast.Call) and ast.unparse(n.value.func) == "print"]
+    if len(outputs) != 1 or len(outputs[0].args) != 1:
+        return False
+    dump = outputs[0].args[0]
+    if not (isinstance(dump, ast.Call) and ast.unparse(dump.func) == "json.dumps" and dump.args):
+        return False
+    data = dump.args[0]
+    if not (isinstance(data, ast.Call) and ast.unparse(data.func) == "dict" and not data.args):
+        return False
+    fields = {k.arg: ast.unparse(k.value) for k in data.keywords}
+    return (None not in fields and "actual_effort" not in fields
+            and fields.get("peer") == "peer" and fields.get("answer") == "reply"
+            and fields.get("model") == "model" and fields.get("requested_effort") == "'high'"
+            and fields.get("model_source") in ("'client'", "'requested'",
+                                              "'requested' if peer == 'codex' else 'client'"))
+
+
+def review_preflight(client, peer):
+    from bind_peers import LAUNCHER
+    declaration = client.parent / "review-capabilities.json"
+    try:
+        if not discuss.configured(client, [peer]):
+            raise ValueError
+        code = client.read_bytes()
+        if code.startswith(b"# software-template-lite shared provider v1"):
+            if code != LAUNCHER.encode():
+                raise ValueError
+            code = discuss.shared_provider().read_bytes()
+            if standard_receipt(code):
+                return None
+        if declaration.resolve() != declaration:
+            raise ValueError
+        spec = json.loads(declaration.read_text("utf-8-sig"))
+        if spec["sha256"] != hashlib.sha256(code).hexdigest():
+            raise ValueError
+        info = spec["peers"][peer]
+        if not isinstance(info, dict):
+            raise ValueError
+        review_metadata(info)
+        return info
+    except (OSError, SyntaxError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"PENDING: verify {peer} adapter and review-capabilities.json. Nothing sent.") from exc
+
+
 def review(milestone, host, developers, candidate, target, material, retry_uid=None, *, prior=(), preferred=None):
     """One neutral, independent review per integration candidate, after 02's initial verdict."""
     if os.getenv("STUDIO_DISCUSSION_ACTIVE") or os.getenv("CI") or os.getenv("GITHUB_ACTIONS"):
@@ -241,7 +294,23 @@ def review(milestone, host, developers, candidate, target, material, retry_uid=N
     if peers != (peer,):
         raise ValueError("PENDING: reviewer selection changed.")
     check_refs(target, candidate, (base, tip))
+    # Match discuss.exchange's cache key. Saved replies need no new capability.
+    signature = json.dumps([base, host, peers, question], ensure_ascii=False).encode()
+    cached = box / "rounds" / hashlib.sha256(signature).hexdigest()[:24]
+    if retry_uid is not None or not cached.exists():
+        review_preflight(client, peer)
+
+    def checked_call(path, target_peer, prompt):
+        expected = review_preflight(path, target_peer)
+        # Keep the contract for rereads, including a change on authorized recovery.
+        contract = cached / "review-contract.json"
+        if expected or contract.exists():
+            discuss.publish(contract, json.dumps(expected and {key: expected[key]
+                            for key in ("model", "model_source", "requested_effort")}))
+        return discuss.call(path, target_peer, prompt)
+
     result, ok = discuss.exchange(box, host, peers, question, base, question,
+                                  run=checked_call,
                                   topic=f"milestone-review/{milestone}/{tip}", retry_uid=retry_uid)
     uid = result.partition(" ")[0].partition("\n")[0]
     if not re.fullmatch("[0-9a-f]{24}", uid):
@@ -260,7 +329,14 @@ def review(milestone, host, developers, candidate, target, material, retry_uid=N
     if (not isinstance(receipt, dict) or receipt.get("target") != peer or receipt.get("status") != "ok"
             or hashlib.sha256(body.encode()).hexdigest() != receipt.get("sha256")):
         raise ValueError("PENDING: stored review changed.")
-    print(review_metadata(receipt))
+    metadata = review_metadata(receipt)
+    contract = record / "review-contract.json"
+    if contract.exists():
+        expected = json.loads(contract.read_text("utf8"))
+        if expected is not None and (not isinstance(expected, dict) or any(receipt.get(k) != expected.get(k)
+                for k in ("model", "model_source", "requested_effort"))):
+            raise ValueError("PENDING: receipt differs from review declaration. Do not resend automatically.")
+    print(metadata)
     if receipt.get("warning"):
         print("Verify subscription usage before the next call.")
     for line in body.splitlines():

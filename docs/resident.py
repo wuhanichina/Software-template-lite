@@ -419,10 +419,23 @@ def diagnostics(db,p):
     except (OSError,ValueError):
         configured=False
     return dict(enabled=enabled(p["box"]),paired=ready(p),host=fresh,
+                bound={client:p[client] for client in CLIENTS},
                 dispatcher_configured=configured,
                 recent_check=bool(seen and 0<=now-seen[0]<2100),
                 claude_idle_listener=bool(h and 0<=now-h[0]<8),
                 outstanding=db.execute("select count(*) from messages where box=? and phase not in ('ack','closed')",(p["box"],)).fetchone()[0])
+
+
+def receive_hook(db):
+    sys.stderr.reconfigure(encoding="utf8")
+    event=json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
+    if event.get("agent_id") or not event.get("cwd") or not event.get("session_id"):
+        return
+    try:
+        p=project(db,event["cwd"])
+    except ValueError:
+        return
+    return watcher(db,p,event.get("session_id"),True)
 
 
 def main():
@@ -443,15 +456,7 @@ def main():
     if op=="serve":
         return serve(db)
     if op=="hook":
-        sys.stderr.reconfigure(encoding="utf8")
-        event=json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
-        if event.get("agent_id") or not event.get("cwd") or not event.get("session_id"):
-            return
-        try:
-            p=project(db,event["cwd"])
-        except ValueError:
-            return
-        return watcher(db,p,event.get("session_id"),True)
+        return receive_hook(db)
     if op=="register":
         register(db,*x)
         ensure_host()
