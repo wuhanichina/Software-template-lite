@@ -2,24 +2,24 @@
 
 继续同一项已授权的工程工作时走[原会话接续](session-continuity.md)。本页的独立同行讨论另开会话。
 
-适合在一项重要取舍上听取独立意见。Codex、Claude、Antigravity 是三个可选客户端，00、01、02 仍按项目约定负责设计、执行和验收。新项目只用一个客户端也能正常工作。
+同行讨论用于听取独立意见。主 00 负责协调和决策，按[收件与分派](codex-dialogues.md#收件与分派)把具体任务交给 01 对话，安排独立 02 验收。受邀同行提供建议，不自动接手任务。即使只有一个客户端，也可用不同对话分工。
 
 本机工程同行讨论和重要里程碑审查选用各系列当前可用的最新高档模型，默认 High 推理，最低 Medium。按客户端目录核实型号和支持的档位。型号和推理档位由适配器选择，接入方须核对适配器能力，`configured` 只表示本地入口和配置就绪。无法满足要求时保留待审，不自动换用较低档模型或额外付费。回执区分请求的推理档位与客户端报告的实际型号。
 
 ## 00 自主讨论
 
-本机 00 启动时自动检测共享适配器。新项目有适配器就默认启用自主讨论，没有就独立推进，无需逐项目配置。01 仅响应负责人明确邀请。02、盲评、体验官、云端任务和受邀方不发起讨论。
+本机 00 启动时自动检测共享适配器。新项目有适配器就默认启用自主讨论，无需逐项目配置。没有适配器时跳过同行讨论，项目分工照常。01 仅响应负责人明确邀请。02、盲评、体验官、云端任务和受邀方不发起讨论。
 
 先判断哪项发现会改变决定。探索新产品时，可以直接请同行从原始场景出发，寻找被忽略的需求或更简单的做法。评议已有方案时，给出约束和具体方案，请同行找出失败条件和反例。
 
 | 情况 | 00 的选择 |
 |---|---|
-| 已有决定、容易撤销、查资料或小实验即可判断 | 独立处理 |
+| 已有决定、容易撤销、查资料或小实验即可判断 | 00 直接决定，所需调查或实验交 01 |
 | 多个方案难分优劣、功能改变既有行为、需要寻找遗漏 | 请一方 |
 | 新产品定位、核心架构、长期数据兼容等重要取舍 | 可直接请两方，只有一方可用时请一方 |
 | 首轮有影响决定的分歧 | 可追问原同行或请另一方独立判断，最多再一轮 |
 
-首轮先独立思考，发给各方同样的问题，隐去自己的倾向。第二轮只问能区分方案的具体案例。已有充分依据、没有新反例、需要实验或负责人取舍时立即结束。事实分歧查证，产品取舍交负责人，不按票数决定。00 在原窗口说明哪些意见改变了建议，重要分歧保留理由。将反例转为[验收用例](acceptance.md)，初判后再提供讨论过程。
+首轮先独立思考，发给各方同样的问题，隐去自己的倾向。第二轮只问能区分方案的具体案例。已有充分依据、没有新反例、需要实验或负责人取舍时立即结束。事实分歧交 01 查证，产品取舍交负责人，不按票数决定。00 在原窗口说明哪些意见改变了建议，重要分歧保留理由。将反例转为[验收用例](acceptance.md)，初判后再提供讨论过程。
 
 ## 重要里程碑
 
@@ -43,7 +43,7 @@
 
 自主调用用 `--role 00 --invite`，按已配置的客户端选择对象。同一决定复用同一 `--topic`，换窗口、工作树或主持客户端后仍沿用原轮次，禁止改名绕过轮次。显式邀请用 `--trigger` 和负责人原话中的邀请短语。以下提问默认预览，实际征询加 `--send` 并等待回信。暂停和恢复命令直接生效。
 
-本机 00 首次启动和换窗时自行执行下方第一条命令。返回 `configured` 表示入口已就位，账号和额度在调用时核对。`unconfigured` 时按单 AI 工作，`paused` 时保持暂停。
+本机 00 首次启动和换窗时自行执行下方第一条命令。返回 `configured` 表示入口已就位，账号和额度在调用时核对。`unconfigured` 时跳过同行讨论，`paused` 时保持暂停。
 
 以下为 Bash 示例。PowerShell 7 可用 `Get-Content -Raw -Encoding utf8 question.txt | python -B docs/discuss.py codex --role 00 --invite claude --topic design-v1`。
 
@@ -96,11 +96,11 @@ python -B docs/discuss.py codex --status
 <a id="english"></a>
 ## Local peer discussion
 
-With an approved adapter and at least one available peer, local role 00 may consult peers by default. Explore new user needs or test a design against counterexamples. Skip routine or easily reversible decisions. Invite one peer for a focused question or two for a major design choice. Give both the same initial question. Ask one follow-up only if the disagreement could change the decision. Verify facts and leave product trade-offs to the owner.
+With an approved adapter and at least one available peer, local role 00 may consult peers by default. Explore new user needs or test a design against counterexamples. Skip routine or easily reversible decisions. Invite one peer for a focused question or two for a major design choice. Give both the same initial question. Ask one follow-up only if the disagreement could change the decision. Assign fact checks to 01 and leave product trade-offs to the owner.
 
 Use Python 3.10+ and a Git worktree. The baseline is local `main`, then the remote-tracking branch selected by `origin/HEAD`, then local `master`. If none resolves, no question is sent. Install the approved adapter once at `~/.local/share/SoftwareTemplateLite/peers/v1/provider.py` under your user home. The template supplies the binding tool. Client software and credentials stay on your machine.
 
-At startup, local role 00 runs `python -B docs/discuss.py codex --role 00 --status` with the current client name. In a new project, the first check or send automatically creates the local launcher and settings if the shared adapter exists. The check makes no model call. Without an adapter, continue with one assistant. Existing settings and pauses take precedence.
+At startup, local role 00 runs `python -B docs/discuss.py codex --role 00 --status` with the current client name. In a new project, the first check or send automatically creates the local launcher and settings if the shared adapter exists. The check makes no model call. Without an adapter, skip peer consultation. The project lead (00) still assigns work to separate 01 conversations and arranges independent acceptance by 02. Existing settings and pauses take precedence.
 
 Use the latest available high-end model in each family for engineering consultations and milestone reviews. Request high reasoning by default and require at least medium. Keep a review pending if no eligible model is available. Distinguish requested settings from client-reported values. The defaults enable Codex, Claude and Antigravity. The shared adapter resolves `latest-high` against the current client catalog. Check the high-end family again if the provider changes its naming scheme. To change them, edit `.local/peers/peer-settings.json` in the primary worktree. For example, `{"peers":["codex","claude"]}` enables only two clients. If an entry was removed from a project with previous discussions, restore it with `python -B docs/bind_peers.py`. For an existing adapter, review its policies first and use `--replace` to save a backup before switching. Restore the saved entry to roll back. Linked worktrees share one mailbox. Separate projects and independent clones keep separate settings, history, round counts and pause states.
 
@@ -108,7 +108,7 @@ The shared adapter runs from the project's ignored `.local/peers/` directory. It
 
 Check local configuration with `--status` without calling any model. Use the examples above with your client name. Keep the same `--topic` across both rounds, even when the host client or worktree changes. Add `--send` to send a previewed question. The owner's instructions override autonomous selection. Use `--pause` or `--resume` across linked worktrees. Explicit invitations via `--trigger` remain available to 00 and 01 during a pause. Independent reviewers, first-time testers, cloud tasks and invited peers never initiate calls. Use `--recent` and `--show ID` to recover replies without resending. After an interruption, local 00 can repeat the original command and input with `--retry-unavailable ID` once with explicit owner approval. Keep both invitees on the command line. Only peers without saved replies are contacted. A reply without a receipt is readable but cannot complete an independent review. Run `python -B docs/test_discuss.py` offline.
 
-## 2026.12.27　同行调用故障恢复
+## 同行调用故障恢复
 
 本机 00 用 `--recent` 查编号，用 `--show 原编号` 查看已保存的回信。只有正文时，脚本注明缺少回执，模型和校验信息不全，保留正文且不重发。独立审查仍为待审。
 

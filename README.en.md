@@ -4,7 +4,7 @@
 
 A lightweight template for building software with AI.
 
-Version: 2027.01.01
+Version: 2027.01.02
 
 [![Use this template](https://img.shields.io/badge/Use_this_template-2da44e?style=for-the-badge&logo=github&logoColor=white)](https://github.com/wuhanichina/Software-template-lite/generate) · [MIT License](LICENSE)
 
@@ -18,7 +18,7 @@ You’ll start with Markdown files and empty `src/` and `tests/` directories. Ch
 
 [Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. If you copy a local folder, leave out `.git/` and `.local/peers/` so the new project starts with its own history. For an existing project, bring over just the files you need and merge any overlapping instructions.
 
-Start a design conversation in your preferred language. Agree on the goal, scope and acceptance criteria before implementation.
+Start with **00, the project lead**. Agree on the goal, scope and acceptance criteria. Once you approve the work, 00 assigns it to separate implementation sessions and coordinates independent review.
 
 **Already have local commits?** Create an empty repository to preserve your history and tags. Use a normal Git push first. If only the GitHub connector can write to a new private repository, see the [import guide (Chinese)](github-import/README.md). Run `python github-import/prepare.py OWNER/REPO ../git-import-output v0.1.0 v0.2.0` with your own tag names to prepare files locally. This command does not upload anything. Verify the remote branch and tag object IDs after import.
 
@@ -28,7 +28,7 @@ Start a design conversation in your preferred language. Agree on the goal, scope
 | --- | --- |
 | [VISION.md](VISION.md) | Long-term ambition, design choices and open questions. |
 | [docs/acceptance.md](docs/acceptance.md) | Observable outcomes, existing behavior to preserve and edge cases. |
-| [STATUS.md](STATUS.md) | Current version, progress and next steps for each role. |
+| [STATUS.md](STATUS.md) | Task assignments, acknowledgments, dependencies and the next checkpoint for each role. |
 
 **You’re ready to build** when someone opening the repository can tell who the feature is for, how to check it, and what to do next. Commit those decisions so every chat starts from the same version.
 
@@ -38,13 +38,15 @@ Open [VISION.md](VISION.md) with the change you want to make and why it matters.
 
 Distinguish agreed principles, long-term ambitions and assumptions to test.
 
-## One project, three conversations
+## One project, three roles
 
-With one assistant, use separate sessions for the three roles. Prefer a reviewer who did not implement or repair the candidate. If all available assistants contributed code, use a fresh session and disclose their involvement. An important milestone still needs an additional reviewer who did not develop the candidate. Keep the design chat as **00** and open a fresh chat for each of the other two. Give each chat the agreed files.
+- **00 · Project lead** sets priorities, coordinates work and makes design decisions within the scope you approve. The lead maintains the charter, reviews the cumulative effect of design changes and records key [decisions](docs/adr/README.md).
+- **01 · Implementation** owns one assignment in a separate conversation. Reproduce the issue, implement the agreed change and deliver a candidate, inputs and instructions. Keep self-assessment separate.
+- **02 · Independent review** checks the candidate in a clean workspace and records findings before reading the developer’s assessment. Report departures from the charter separately.
 
-- **00 · Design** — Maintain the charter. At major milestones, check whether small exceptions have added up to a change in what users can do. Propose revisions for the owner to approve and record major changes in [decision records](docs/adr/README.md).
-- **01 · Implementation** — Build and test only the agreed scope. Share the candidate commit, sample inputs, and instructions for running it. Keep the developer’s assessment separate.
-- **02 · Independent review** — Try the candidate in a clean checkout. Record what happened before reading the developer’s assessment. Judge the release against agreed behavior and tests. Report any divergence from the charter separately.
+When a request comes from you or another conversation, 00 checks the [task list](STATUS.md#00-任务总表) for existing work, confirms the scope and [assigns the work](docs/codex-dialogues.md#收件与分派). Independent tasks can run in parallel. Sequence edits to shared files. Record who accepted each task and when to check back. If no execution session is available, keep the task pending and prepare a handoff. After review, 00 reports back to each requester within their permissions.
+
+One client can host separate conversations for each role. Prefer a reviewer who did not implement or repair the candidate. If all available assistants contributed code, use a fresh session and disclose their involvement. An important milestone still needs an additional reviewer who did not develop the candidate.
 
 Send defects back to 01. If the expected behavior is unclear, return to 00. After the first working build, replace this introduction with your setup, run, and test commands. Record the template version and commit for future updates.
 
@@ -52,7 +54,7 @@ For a usability check, give a first-time tester the app and a task without telli
 
 ## Default milestone checks
 
-The three roles run [milestone checks](docs/milestone.md) as part of their normal work. No background service is required. Role 01 tests the combined result in a disposable Git clone and fixes reproducible defects within the agreed scope. Role 02 independently verifies each revised candidate. Role 00 checks version history, compatibility, regressions, data, documentation, maintainability and product direction. If the target advances, refresh it and repeat affected checks. After delivery, verify the actual tree and run a smoke test.
+The three roles run [milestone checks](docs/milestone.md) as part of their normal work. No background service is required. Role 01 tests the combined result in a disposable Git clone and fixes reproducible defects within the agreed scope. Role 02 independently verifies each revised candidate. Role 00 checks version history, compatibility, regressions, data, documentation, maintainability and product direction. If the target advances, refresh it and repeat affected checks. After delivery, 01 runs a smoke test and 00 checks the delivered version and results.
 
 For engineering discussions and milestone reviews, use the latest available high-end model in each family with high reasoning by default and at least medium. For major releases or changes to architecture, shared interfaces, permissions, data formats or recovery, local role 00 invites one AI that did not participate in development. Supply the complete developer list and approved neutral material. The reviewer examines architecture, compatibility and potential defects. A paused or unavailable reviewer leaves the review pending. Continue other checks and refer the gap to the owner before merging or releasing. Cloud workers hand this step back to local 00.
 
@@ -81,7 +83,7 @@ Local discussions and reviews screen the original input for common credentials a
 
 With explicit owner approval, repeat the original command and input with `--retry-unavailable ID` once after a failed reply or confirmed interruption. For two invitees, keep both names in the command. Only peers without a saved reply are contacted. Use `--show ID` to read a reply saved without a receipt. The review remains pending until verified. A retry may use quota twice. If the process lock is missing or inconclusive, check the original terminal, running processes and adapter logs. Active, uncertain and answered requests stay closed to retries.
 
-**[Local peer discussion](docs/discuss.md#english)** starts automatically when role 00 finds the shared adapter. Install it once per user. Without it, the project runs with a single assistant. Each project keeps its own peer selection, model settings, history and pause state. The design lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer. One AI leads implementation and another reviews the result in a fresh session. A single client can still cover all roles in separate sessions.
+At startup, 00 automatically detects the shared adapter and decides when to invite peers for a [local discussion](docs/discuss.md#english). Install it once per user. Without it, skip peer consultation and keep the roles in separate conversations. Each project keeps its own peer selection, model settings, history and pause state. The project lead can share relevant project excerpts, invite one or two peers and ask one follow-up. Questions and replies have no template-imposed character limit. Use UTF-8 standard input for long documents. You can skip a discussion, pause future invitations, or request a specific peer.
 
 You can run the entire workflow by hand. If your team already uses these tools, you can automate individual steps. Neither tool ships with this template.
 
