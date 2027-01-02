@@ -18,7 +18,7 @@ You’ll start with Markdown files and empty `src/` and `tests/` directories. Ch
 
 [Create a repository from this template](https://github.com/wuhanichina/Software-template-lite/generate), clone it, and open the folder in your coding tool. If you copy a local folder, leave out `.git/` and `.local/peers/` so the new project starts with its own history. For an existing project, bring over just the files you need and merge any overlapping instructions.
 
-Start with **00, the project lead**. Agree on the goal, scope and acceptance criteria. Once you approve the work, 00 assigns it to separate implementation sessions and coordinates independent review.
+Start with **00, the project lead**. Agree on the goal, scope and acceptance criteria. The lead handles routine maintenance directly and coordinates implementation and review for larger changes.
 
 **Already have local commits?** Create an empty repository to preserve your history and tags. Use a normal Git push first. If only the GitHub connector can write to a new private repository, see the [import guide (Chinese)](github-import/README.md). Run `python github-import/prepare.py OWNER/REPO ../git-import-output v0.1.0 v0.2.0` with your own tag names to prepare files locally. This command does not upload anything. Verify the remote branch and tag object IDs after import.
 
@@ -41,12 +41,14 @@ Distinguish agreed principles, long-term ambitions and assumptions to test.
 ## One project, three roles
 
 - **00 · Project lead** sets priorities, coordinates work and makes design decisions within the scope you approve. The lead maintains the charter, reviews the cumulative effect of design changes and records key [decisions](docs/adr/README.md).
-- **01 · Implementation** owns one assignment in a separate conversation. Reproduce the issue, implement the agreed change and deliver a candidate, inputs and instructions. Keep self-assessment separate.
+- **01 · Implementation** works in a dedicated conversation that can cover related assignments. Reproduce the issue, implement the agreed change and deliver a candidate, inputs and instructions. Keep self-assessment separate.
 - **02 · Independent review** checks the candidate in a clean workspace and records findings before reading the developer’s assessment. Report departures from the charter separately.
+
+Use [stable conversation titles](docs/codex-dialogues.md#对话命名与复用) such as `00 | Atlas 项目负责人`, `01 执行 | 数据导入` and `02 验收 | 功能与集成`. Keep natural titles for support chats such as `模板同步`. For routine template updates, 00 can check the changes directly or leave them with the existing maintenance chat. Reuse the relevant 01 and an independent 02 for related work and retests. Start another chat only when no suitable one is available, parallel work requires it or the review needs a clean context.
 
 When a request comes from you or another conversation, 00 checks the [task list](STATUS.md#00-任务总表) for existing work, confirms the scope and [assigns the work](docs/codex-dialogues.md#收件与分派). Independent tasks can run in parallel. Sequence edits to shared files. Record who accepted each task and when to check back. If no execution session is available, keep the task pending and prepare a handoff. After review, 00 reports back to each requester within their permissions.
 
-One client can host separate conversations for each role. Prefer a reviewer who did not implement or repair the candidate. If all available assistants contributed code, use a fresh session and disclose their involvement. An important milestone still needs an additional reviewer who did not develop the candidate.
+One client can host separate conversations for each role. Prefer a reviewer who did not implement or repair the candidate. If all available assistants contributed code, use a session isolated from development and disclose their involvement. An important milestone still needs an additional reviewer who did not develop the candidate.
 
 Send defects back to 01. If the expected behavior is unclear, return to 00. After the first working build, replace this introduction with your setup, run, and test commands. Record the template version and commit for future updates.
 
